@@ -10,6 +10,10 @@ import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 
+import '../../../services/address_service.dart';
+import 'address_autocomplete_field.dart';
+import '../../../services/address_search_service.dart';
+
 class TambahDestinasiPage extends StatefulWidget {
   const TambahDestinasiPage({super.key});
 
@@ -40,6 +44,8 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
   // Koordinat awal peta, berpusat di kawasan Ternate.
   double _mapLatitude = 0.7900;
   double _mapLongitude = 127.3800;
+  bool _isLoadingAddress = false;
+  int _addressRequestId = 0;
 
   @override
   void initState() {
@@ -82,6 +88,7 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
   }
 
   // Mengisi kolom koordinat ketika admin mengetuk peta.
+
   void _updateTextFromMap(LatLng point) {
     _latitudeController.text = point.latitude.toStringAsFixed(6);
     _longitudeController.text = point.longitude.toStringAsFixed(6);
@@ -89,6 +96,57 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
     setState(() {
       _mapLatitude = point.latitude;
       _mapLongitude = point.longitude;
+      _isLoadingAddress = true;
+    });
+
+    _updateAddressFromCoordinates(point.latitude, point.longitude);
+  }
+
+  Future<void> _updateAddressFromCoordinates(
+    double latitude,
+    double longitude,
+  ) async {
+    final requestId = ++_addressRequestId;
+
+    final alamat = await AddressService.getAddressFromCoordinates(
+      latitude: latitude,
+      longitude: longitude,
+    );
+
+    if (!mounted || requestId != _addressRequestId) return;
+
+    setState(() {
+      _isLoadingAddress = false;
+
+      if (alamat != null && alamat.isNotEmpty) {
+        _addressController.text = alamat;
+      }
+    });
+
+    if (alamat == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Alamat otomatis tidak ditemukan. Silakan isi alamat secara manual.',
+          ),
+        ),
+      );
+    }
+  }
+
+  // Menghapus foto galeri yang dipilih.
+  void _hapusFotoGaleri(int index) {
+    if (index < 0 || index >= _fotoGaleriBytes.length) {
+      return;
+    }
+
+    setState(() {
+      _fotoGaleriBytes.removeAt(index);
+
+      // Hapus nama foto dengan indeks yang sama.
+      if (index < _fotoGaleriNames.length) {
+        _fotoGaleriNames.removeAt(index);
+      }
     });
   }
 
@@ -316,6 +374,25 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
     }
   }
 
+  void _onAddressSelected(AddressSuggestion suggestion) {
+    // Batalkan hasil reverse geocoding sebelumnya.
+    _addressRequestId++;
+
+    _addressController.text = suggestion.displayName;
+
+    final point = suggestion.location;
+
+    _latitudeController.text = point.latitude.toStringAsFixed(6);
+
+    _longitudeController.text = point.longitude.toStringAsFixed(6);
+
+    setState(() {
+      _mapLatitude = point.latitude;
+      _mapLongitude = point.longitude;
+      _isLoadingAddress = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -462,48 +539,100 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (_fotoGaleriBytes.isNotEmpty)
-                    SizedBox(
-                      height: 70,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _fotoGaleriBytes.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          return ClipRRect(
+
+                  SizedBox(
+                    height: 78,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+
+                      // Jumlah foto ditambah satu tombol tambah.
+                      itemCount: _fotoGaleriBytes.length + 1,
+
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+
+                      itemBuilder: (context, index) {
+                        // Tombol tambah foto galeri.
+                        if (index == _fotoGaleriBytes.length) {
+                          return InkWell(
+                            onTap: _pilihFotoGaleri,
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.memory(
-                              _fotoGaleriBytes[index],
-                              width: 62,
-                              height: 62,
-                              fit: BoxFit.cover,
+                            child: Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F5FF),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFB9D0FF),
+                                ),
+                              ),
+                              child: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    color: Color(0xFF0066FF),
+                                    size: 25,
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    'Tambah',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF0066FF),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           );
-                        },
-                      ),
-                    ),
-                  InkWell(
-                    onTap: _pilihFotoGaleri,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: 62,
-                      height: 62,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.add, color: Colors.grey, size: 18),
-                          SizedBox(height: 2),
-                          Text(
-                            'Upload',
-                            style: TextStyle(fontSize: 9, color: Colors.grey),
+                        }
+
+                        // Thumbnail foto yang sudah dipilih.
+                        return SizedBox(
+                          width: 68,
+                          height: 68,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.memory(
+                                  _fotoGaleriBytes[index],
+                                  width: 68,
+                                  height: 68,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+
+                              // Tombol hapus foto.
+                              Positioned(
+                                top: -5,
+                                right: -5,
+                                child: Material(
+                                  color: const Color(0xFF263238),
+                                  shape: const CircleBorder(),
+                                  elevation: 2,
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => _hapusFotoGaleri(index),
+                                    child: const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        color: Colors.white,
+                                        size: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -956,36 +1085,10 @@ class _TambahDestinasiPageState extends State<TambahDestinasiPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  TextField(
+                  AddressAutocompleteField(
                     controller: _addressController,
-                    maxLines: 2,
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
-                    decoration: InputDecoration(
-                      hintText:
-                          'Masukkan alamat lengkap (Kelurahan, Kecamatan)...',
-                      hintStyle: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontSize: 12,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      suffixIcon: const Icon(
-                        Icons.location_on_outlined,
-                        color: Colors.grey,
-                        size: 18,
-                      ),
-                      contentPadding: const EdgeInsets.all(12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Colors.grey.shade200),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Colors.grey.shade200),
-                      ),
-                    ),
+                    onSelected: _onAddressSelected,
                   ),
-
                   const SizedBox(height: 14),
 
                   // Mini Map Preview

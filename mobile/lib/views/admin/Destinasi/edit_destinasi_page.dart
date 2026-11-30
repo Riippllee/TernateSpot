@@ -10,6 +10,10 @@ import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 
+import '../../../services/address_service.dart';
+import 'address_autocomplete_field.dart';
+import '../../../services/address_search_service.dart';
+
 class EditDestinasiPage extends StatefulWidget {
   final DestinasiModel destinasi;
 
@@ -37,9 +41,26 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
 
   late double _mapLatitude;
   late double _mapLongitude;
+  bool _isLoadingAddress = false;
+  int _addressRequestId = 0;
 
   final List<Uint8List> _fotoGaleriBaruBytes = [];
   final List<String> _fotoGaleriBaruNames = [];
+
+  // Membatalkan foto galeri baru yang dipilih.
+  void _hapusFotoGaleriBaru(int index) {
+    if (index < 0 || index >= _fotoGaleriBaruBytes.length) {
+      return;
+    }
+
+    setState(() {
+      _fotoGaleriBaruBytes.removeAt(index);
+
+      if (index < _fotoGaleriBaruNames.length) {
+        _fotoGaleriBaruNames.removeAt(index);
+      }
+    });
+  }
 
   //fungsi pilih foto galeri
   Future<void> _pilihFotoGaleriBaru() async {
@@ -88,6 +109,25 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal memilih foto galeri: $e')));
     }
+  }
+
+  void _onAddressSelected(AddressSuggestion suggestion) {
+    // Batalkan hasil reverse geocoding sebelumnya.
+    _addressRequestId++;
+
+    _addressController.text = suggestion.displayName;
+
+    final point = suggestion.location;
+
+    _latitudeController.text = point.latitude.toStringAsFixed(6);
+
+    _longitudeController.text = point.longitude.toStringAsFixed(6);
+
+    setState(() {
+      _mapLatitude = point.latitude;
+      _mapLongitude = point.longitude;
+      _isLoadingAddress = false;
+    });
   }
 
   //Fungsi pilih foto
@@ -156,6 +196,7 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
   }
 
   // Mengisi koordinat ketika admin memilih titik pada peta.
+
   void _updateTextFromMap(LatLng point) {
     _latitudeController.text = point.latitude.toStringAsFixed(6);
     _longitudeController.text = point.longitude.toStringAsFixed(6);
@@ -163,7 +204,42 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
     setState(() {
       _mapLatitude = point.latitude;
       _mapLongitude = point.longitude;
+      _isLoadingAddress = true;
     });
+
+    _updateAddressFromCoordinates(point.latitude, point.longitude);
+  }
+
+  Future<void> _updateAddressFromCoordinates(
+    double latitude,
+    double longitude,
+  ) async {
+    final requestId = ++_addressRequestId;
+
+    final alamat = await AddressService.getAddressFromCoordinates(
+      latitude: latitude,
+      longitude: longitude,
+    );
+
+    if (!mounted || requestId != _addressRequestId) return;
+
+    setState(() {
+      _isLoadingAddress = false;
+
+      if (alamat != null && alamat.isNotEmpty) {
+        _addressController.text = alamat;
+      }
+    });
+
+    if (alamat == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Alamat otomatis tidak ditemukan. Silakan isi alamat secara manual.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -694,14 +770,47 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
                               itemCount: _fotoGaleriBaruBytes.length,
                               separatorBuilder: (context, index) =>
                                   const SizedBox(width: 8),
+
                               itemBuilder: (context, index) {
-                                return ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Image.memory(
-                                    _fotoGaleriBaruBytes[index],
-                                    width: 62,
-                                    height: 62,
-                                    fit: BoxFit.cover,
+                                return SizedBox(
+                                  width: 62,
+                                  height: 62,
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.memory(
+                                          _fotoGaleriBaruBytes[index],
+                                          width: 62,
+                                          height: 62,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 3,
+                                        right: 3,
+                                        child: Material(
+                                          color: const Color(0xFF263238),
+                                          shape: const CircleBorder(),
+                                          elevation: 2,
+                                          child: InkWell(
+                                            customBorder: const CircleBorder(),
+                                            onTap: () =>
+                                                _hapusFotoGaleriBaru(index),
+                                            child: const SizedBox(
+                                              width: 21,
+                                              height: 21,
+                                              child: Icon(
+                                                Icons.close_rounded,
+                                                color: Colors.white,
+                                                size: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 );
                               },
@@ -1194,30 +1303,10 @@ class _EditDestinasiPageState extends State<EditDestinasiPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  TextField(
+                  AddressAutocompleteField(
                     controller: _addressController,
-                    maxLines: 2,
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      suffixIcon: const Icon(
-                        Icons.location_on,
-                        color: Colors.redAccent,
-                        size: 18,
-                      ),
-                      contentPadding: const EdgeInsets.all(12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Colors.grey.shade200),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Colors.grey.shade200),
-                      ),
-                    ),
+                    onSelected: _onAddressSelected,
                   ),
-
                   const SizedBox(height: 14),
 
                   CoordinateMapPicker(
