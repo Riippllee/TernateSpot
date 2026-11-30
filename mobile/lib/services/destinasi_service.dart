@@ -29,6 +29,18 @@ class DestinasiService {
     };
   }
 
+  // Mengambil destinasi yang sudah dipublikasikan
+  Future<List<DestinasiModel>> getDestinasiPublik() async {
+    final response = await _supabase
+        .from('destinasi')
+        .select()
+        .eq('status', true)
+        .order('nama_destinasi');
+
+    return (response as List)
+        .map((json) => DestinasiModel.fromJson(json))
+        .toList();
+  }
   // ============================================
   // CRUD KATEGORI
   // ============================================
