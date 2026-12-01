@@ -149,23 +149,39 @@ class _KeamananPasswordAdminPageState extends State<KeamananPasswordAdminPage> {
     }
 
     setState(() => _isUpdatingEmail = true);
-
+    String tahap = 'Memulai proses';
     try {
       final supabase = Supabase.instance.client;
       final user = supabase.auth.currentUser;
-
+      debugPrint('EMAIL AUTH: ${user?.email}');
+      debugPrint('EMAIL BARU: $emailBaru');
+      debugPrint('USER ID: ${user?.id}');
       if (user == null || user.email == null) {
         throw Exception('Sesi administrator tidak ditemukan.');
       }
 
-      // Verifikasi password akun.
+      tahap = 'Verifikasi password lama';
+
+      debugPrint('EMAIL AUTH: [${user.email}]');
+      debugPrint('EMAIL BARU: [$emailBaru]');
+      debugPrint('USER ID: ${user.id}');
+
       await supabase.auth.signInWithPassword(
         email: user.email!,
         password: password,
       );
 
+      debugPrint('PASSWORD BERHASIL DIVERIFIKASI');
+      debugPrint('MULAI UPDATE EMAIL');
       // Meminta Supabase mengubah email.
-      await supabase.auth.updateUser(UserAttributes(email: emailBaru));
+      tahap = 'Mengirim permintaan perubahan email';
+
+      final hasil = await supabase.auth.updateUser(
+        UserAttributes(email: emailBaru),
+      );
+
+      debugPrint('UPDATE EMAIL BERHASIL');
+      debugPrint('USER SETELAH UPDATE: ${hasil.user?.email}');
 
       if (!mounted) return;
 
@@ -176,9 +192,14 @@ class _KeamananPasswordAdminPageState extends State<KeamananPasswordAdminPage> {
         'Silakan periksa email untuk melakukan konfirmasi.',
       );
     } on AuthException catch (e) {
+      debugPrint('TAHAP GAGAL: $tahap');
+      debugPrint('AUTH ERROR: ${e.message}');
+      debugPrint('AUTH STATUS: ${e.statusCode}');
+      debugPrint('AUTH CODE: ${e.code}');
+
       if (!mounted) return;
 
-      _tampilkanPesan('Gagal mengubah email: ${e.message}');
+      _tampilkanPesan('Gagal pada tahap: $tahap. ${e.message}');
     } catch (e) {
       if (!mounted) return;
 
