@@ -1,30 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
 import '../models/galeri_model.dart';
 import '../services/destinasi_service.dart';
-import '../services/log_admin_service.dart';
-
-import 'dart:typed_data';
 
 class DestinasiController extends ChangeNotifier {
   final DestinasiService _service = DestinasiService();
 
-  final LogAdminService _logAdminService = LogAdminService();
-
-  // ============================================
-  // PENCATATAN AKTIVITAS ADMIN
-  // ============================================
-
-  Future<void> _catatAktivitas(String aktivitas) async {
-    try {
-      await _logAdminService.tambahLogAdmin(aktivitas);
-    } catch (e) {
-      debugPrint('Gagal mencatat aktivitas admin: $e');
-    }
-  }
   // ============================================
   // STATE KATEGORI
   // ============================================
@@ -39,10 +24,12 @@ class DestinasiController extends ChangeNotifier {
   List<DestinasiModel> _listDestinasi = [];
   bool _isLoadingDestinasi = false;
 
-  // Menyimpan ringkasan rating berdasarkan ID destinasi.
+  // ============================================
+  // STATE RATING DAN ULASAN
+  // ============================================
+
   Map<int, RingkasanUlasanDestinasi> _ringkasanUlasanDestinasi = {};
 
-  // Error khusus pengambilan rating.
   String? _errorRatingMessage;
 
   // ============================================
@@ -64,20 +51,27 @@ class DestinasiController extends ChangeNotifier {
   // ============================================
 
   List<KategoriModel> get listKategori => _listKategori;
+
   bool get isLoadingKategori => _isLoadingKategori;
 
   List<DestinasiModel> get listDestinasi => _listDestinasi;
+
   bool get isLoadingDestinasi => _isLoadingDestinasi;
 
   List<GaleriModel> get listGaleri => _listGaleri;
+
   bool get isLoadingGaleri => _isLoadingGaleri;
 
   String? get errorMessage => _errorMessage;
+
   bool get isSuccess => _isSuccess;
 
   String? get errorRatingMessage => _errorRatingMessage;
 
-  // Mengambil nilai rata-rata rating destinasi.
+  // ============================================
+  // GET RATING DESTINASI
+  // ============================================
+
   String getRatingDestinasi(int idDestinasi) {
     final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
 
@@ -88,7 +82,10 @@ class DestinasiController extends ChangeNotifier {
     return ringkasan.rataRata.toStringAsFixed(1);
   }
 
-  // Mengambil jumlah ulasan destinasi.
+  // ============================================
+  // GET JUMLAH ULASAN DESTINASI
+  // ============================================
+
   int getJumlahUlasanDestinasi(int idDestinasi) {
     final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
 
@@ -108,14 +105,17 @@ class DestinasiController extends ChangeNotifier {
       _listKategori = await _service.getAllKategori();
     } catch (e) {
       _errorMessage = 'Gagal memuat kategori: $e';
+      debugPrint(_errorMessage);
+    } finally {
+      _isLoadingKategori = false;
+      notifyListeners();
     }
-
-    _isLoadingKategori = false;
-    notifyListeners();
   }
 
   Future<bool> tambahKategori(String namaKategori) async {
     _isLoadingKategori = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
@@ -133,6 +133,7 @@ class DestinasiController extends ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Gagal menambah kategori: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingKategori = false;
@@ -142,6 +143,8 @@ class DestinasiController extends ChangeNotifier {
 
   Future<bool> updateKategori(int id, String namaKategori) async {
     _isLoadingKategori = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
@@ -157,8 +160,9 @@ class DestinasiController extends ChangeNotifier {
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal update kategori: $e';
+      _errorMessage = 'Gagal memperbarui kategori: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingKategori = false;
@@ -168,6 +172,8 @@ class DestinasiController extends ChangeNotifier {
 
   Future<bool> hapusKategori(int id) async {
     _isLoadingKategori = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
@@ -177,8 +183,9 @@ class DestinasiController extends ChangeNotifier {
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal hapus kategori: $e';
+      _errorMessage = 'Gagal menghapus kategori: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingKategori = false;
@@ -190,7 +197,6 @@ class DestinasiController extends ChangeNotifier {
   // DESTINASI CONTROLLER
   // ============================================
 
-  // Load destinasi sekaligus ringkasan rating.
   Future<void> loadDestinasi() async {
     _isLoadingDestinasi = true;
     _errorMessage = null;
@@ -199,21 +205,21 @@ class DestinasiController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // 1. Ambil seluruh data destinasi.
+      // 1. Mengambil seluruh data destinasi.
       _listDestinasi = await _service.getAllDestinasi();
 
-      // 2. Ambil rating dan jumlah ulasan dari Supabase.
+      // 2. Mengambil rating dan jumlah ulasan dari Supabase.
       try {
         _ringkasanUlasanDestinasi = await _service
             .getRingkasanUlasanDestinasi();
       } catch (e) {
-        // Kegagalan rating tidak menghilangkan daftar destinasi.
         _errorRatingMessage = 'Gagal memuat rating dan ulasan: $e';
 
         debugPrint(_errorRatingMessage);
       }
     } catch (e) {
       _errorMessage = 'Gagal memuat destinasi: $e';
+      debugPrint(_errorMessage);
     } finally {
       _isLoadingDestinasi = false;
       notifyListeners();
@@ -226,25 +232,21 @@ class DestinasiController extends ChangeNotifier {
 
   Future<bool> tambahDestinasi(DestinasiModel destinasi) async {
     _isLoadingDestinasi = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
-try {
-  await _service.tambahDestinasi(destinasi);
+    try {
+      await _service.tambahDestinasi(destinasi);
 
-  await _catatAktivitas(
-    'Destinasi|Menambahkan Destinasi Baru|Admin menambahkan data destinasi ke katalog.',
-  );
+      await loadDestinasi();
 
-  await loadDestinasi();
-
-  _isSuccess = true;
-  return true;
-}
       _isSuccess = true;
       return true;
     } catch (e) {
       _errorMessage = 'Gagal menambah destinasi: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingDestinasi = false;
@@ -252,24 +254,33 @@ try {
     }
   }
 
-  // Menambahkan destinasi dan mengembalikan data baru.
+  // ============================================
+  // TAMBAH DESTINASI DAN AMBIL DATA BARU
+  // ============================================
+
   Future<DestinasiModel?> tambahDestinasiDanAmbilData(
     DestinasiModel destinasi,
   ) async {
     _isLoadingDestinasi = true;
     _errorMessage = null;
     _isSuccess = false;
-
     notifyListeners();
 
     try {
-      final destinasiBaru = await _service.tambahDestinasi(destinasi);
+      final DestinasiModel destinasiBaru = await _service.tambahDestinasi(
+        destinasi,
+      );
+
+      await loadDestinasi();
 
       _isSuccess = true;
+
       return destinasiBaru;
     } catch (e) {
       _errorMessage = 'Gagal menambahkan destinasi: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
+
       return null;
     } finally {
       _isLoadingDestinasi = false;
@@ -283,17 +294,21 @@ try {
 
   Future<bool> updateDestinasi(int id, DestinasiModel destinasi) async {
     _isLoadingDestinasi = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
       await _service.updateDestinasi(id, destinasi);
+
       await loadDestinasi();
 
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal update destinasi: $e';
+      _errorMessage = 'Gagal memperbarui destinasi: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingDestinasi = false;
@@ -307,17 +322,21 @@ try {
 
   Future<bool> hapusDestinasi(int id) async {
     _isLoadingDestinasi = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
       await _service.hapusDestinasi(id);
+
       await loadDestinasi();
 
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal hapus destinasi: $e';
+      _errorMessage = 'Gagal menghapus destinasi: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingDestinasi = false;
@@ -338,14 +357,15 @@ try {
       _listGaleri = await _service.getGaleriByDestinasi(idDestinasi);
     } catch (e) {
       _errorMessage = 'Gagal memuat galeri: $e';
+      debugPrint(_errorMessage);
+    } finally {
+      _isLoadingGaleri = false;
+      notifyListeners();
     }
-
-    _isLoadingGaleri = false;
-    notifyListeners();
   }
 
   // ============================================
-  // TAMBAH GALERI DENGAN UPLOAD
+  // TAMBAH GALERI
   // ============================================
 
   Future<bool> tambahGaleriDenganUpload(
@@ -354,6 +374,8 @@ try {
     String keterangan,
   ) async {
     _isLoadingGaleri = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
@@ -366,13 +388,15 @@ try {
       );
 
       await _service.tambahGaleri(galeri);
-      await loadGaleri(idDestinasi);
+
+      _listGaleri = await _service.getGaleriByDestinasi(idDestinasi);
 
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal menambah galeri: $e';
+      _errorMessage = 'Gagal menambahkan foto galeri: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingGaleri = false;
@@ -386,12 +410,16 @@ try {
 
   Future<bool> hapusGaleri(int idGaleri, int idDestinasi) async {
     _isLoadingGaleri = true;
+    _errorMessage = null;
+    _isSuccess = false;
     notifyListeners();
 
     try {
-      final storageBerhasil = await _service.hapusGaleriBesertaGambar(idGaleri);
+      final bool storageBerhasil = await _service.hapusGaleriBesertaGambar(
+        idGaleri,
+      );
 
-      await loadGaleri(idDestinasi);
+      _listGaleri = await _service.getGaleriByDestinasi(idDestinasi);
 
       if (!storageBerhasil) {
         _errorMessage =
@@ -405,8 +433,9 @@ try {
       _isSuccess = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal hapus galeri: $e';
+      _errorMessage = 'Gagal menghapus foto galeri: $e';
       _isSuccess = false;
+      debugPrint(_errorMessage);
       return false;
     } finally {
       _isLoadingGaleri = false;
@@ -419,12 +448,17 @@ try {
   // ============================================
 
   Future<String?> uploadGambar(Uint8List file) async {
+    _errorMessage = null;
+
     try {
-      final url = await _service.uploadGambar(file, 'foto-destinasi');
+      final String url = await _service.uploadGambar(file, 'foto-destinasi');
 
       return url;
     } catch (e) {
-      _errorMessage = 'Gagal upload gambar: $e';
+      _errorMessage = 'Gagal mengunggah gambar: $e';
+      debugPrint(_errorMessage);
+      notifyListeners();
+
       return null;
     }
   }

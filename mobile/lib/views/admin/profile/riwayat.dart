@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../controllers/log_admin_controller.dart';
 import '../../../models/log_admin_model.dart';
+import '../../../controllers/log_admin_controller.dart';
 
 class RiwayatAktivitasAdminPage extends StatefulWidget {
   const RiwayatAktivitasAdminPage({super.key});

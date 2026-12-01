@@ -19,5 +19,6 @@
   ],
   "[typescript]": {
     "editor.defaultFormatter": "denoland.vscode-deno"
-  }
+  },
+  "cmake.sourceDirectory": "C:/Users/Asus/Downloads/MOBILE/acabranch/TernateSpot/mobile/windows"
 }
