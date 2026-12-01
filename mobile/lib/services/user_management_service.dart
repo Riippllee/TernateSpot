@@ -5,11 +5,19 @@ import '../models/user_model.dart';
 class UserManagementService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
+  // ============================================
+  // MENGAMBIL SELURUH PENGGUNA
+  // ============================================
+
   Future<List<UserModel>> getAllUsers() async {
     final data = await _supabase.from('user').select();
 
     return data.map<UserModel>((json) => UserModel.fromJson(json)).toList();
   }
+
+  // ============================================
+  // MENGAMBIL PENGGUNA BERDASARKAN ID
+  // ============================================
 
   Future<UserModel?> getUserById(String idUser) async {
     final data = await _supabase
@@ -25,6 +33,10 @@ class UserManagementService {
     return UserModel.fromJson(data);
   }
 
+  // ============================================
+  // MENGUBAH STATUS PENGGUNA
+  // ============================================
+
   Future<void> updateUserStatus(String idUser, bool status) async {
     print("SERVICE UPDATE:");
     print(idUser);
@@ -38,7 +50,15 @@ class UserManagementService {
 
     print("HASIL UPDATE:");
     print(response);
+
+    if (response.isEmpty) {
+      throw Exception('Status pengguna gagal diperbarui.');
+    }
   }
+
+  // ============================================
+  // MENGHAPUS PROFIL PENGGUNA
+  // ============================================
 
   Future<void> deleteUserProfile(String idUser) async {
     final response = await _supabase.functions.invoke(
@@ -56,6 +76,10 @@ class UserManagementService {
       throw Exception(data['error'].toString());
     }
   }
+
+  // ============================================
+  // MENAMBAHKAN PENGGUNA
+  // ============================================
 
   Future<void> createUser({
     required String nama,

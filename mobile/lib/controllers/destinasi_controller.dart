@@ -6,10 +6,23 @@ import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
 import '../models/galeri_model.dart';
 import '../services/destinasi_service.dart';
+import '../services/log_admin_service.dart';
 
 class DestinasiController extends ChangeNotifier {
   final DestinasiService _service = DestinasiService();
+  final LogAdminService _logAdminService = LogAdminService();
 
+  // ============================================
+  // PENCATATAN AKTIVITAS ADMIN
+  // ============================================
+
+  Future<void> _catatAktivitas(String aktivitas) async {
+    try {
+      await _logAdminService.tambahLogAdmin(aktivitas);
+    } catch (e) {
+      debugPrint('Gagal mencatat aktivitas admin: $e');
+    }
+  }
   // ============================================
   // STATE KATEGORI
   // ============================================
@@ -23,6 +36,14 @@ class DestinasiController extends ChangeNotifier {
 
   List<DestinasiModel> _listDestinasi = [];
   bool _isLoadingDestinasi = false;
+
+  // ============================================
+  // STATE RATING DAN ULASAN
+  // ============================================
+
+  Map<int, RingkasanUlasanDestinasi> _ringkasanUlasanDestinasi = {};
+
+  String? _errorRatingMessage;
 
   // ============================================
   // STATE GALERI
@@ -58,20 +79,30 @@ class DestinasiController extends ChangeNotifier {
 
   bool get isSuccess => _isSuccess;
 
+  String? get errorRatingMessage => _errorRatingMessage;
+
   // ============================================
   // GET RATING DESTINASI
   // ============================================
-  // Sementara menggunakan nilai default karena
-  // service ringkasan ulasan belum tersedia.
-  // Nama function dipertahankan agar Katalog
-  // tidak mengalami undefined method.
 
   String getRatingDestinasi(int idDestinasi) {
-    return '-';
+    final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
+
+    if (ringkasan == null || ringkasan.jumlahUlasan == 0) {
+      return '-';
+    }
+
+    return ringkasan.rataRata.toStringAsFixed(1);
   }
 
+  // ============================================
+  // GET JUMLAH ULASAN DESTINASI
+  // ============================================
+
   int getJumlahUlasanDestinasi(int idDestinasi) {
-    return 0;
+    final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
+
+    return ringkasan?.jumlahUlasan ?? 0;
   }
 
   // ============================================
@@ -182,10 +213,23 @@ class DestinasiController extends ChangeNotifier {
   Future<void> loadDestinasi() async {
     _isLoadingDestinasi = true;
     _errorMessage = null;
+    _errorRatingMessage = null;
+
     notifyListeners();
 
     try {
+      // 1. Mengambil seluruh data destinasi.
       _listDestinasi = await _service.getAllDestinasi();
+
+      // 2. Mengambil rating dan jumlah ulasan dari Supabase.
+      try {
+        _ringkasanUlasanDestinasi = await _service
+            .getRingkasanUlasanDestinasi();
+      } catch (e) {
+        _errorRatingMessage = 'Gagal memuat rating dan ulasan: $e';
+
+        debugPrint(_errorRatingMessage);
+      }
     } catch (e) {
       _errorMessage = 'Gagal memuat destinasi: $e';
       debugPrint(_errorMessage);
@@ -207,6 +251,8 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.tambahDestinasi(destinasi);
+      await _catatAktivitas('Admin menambahkan destinasi baru.');
+
       await loadDestinasi();
 
       _isSuccess = true;
@@ -238,9 +284,8 @@ class DestinasiController extends ChangeNotifier {
       final DestinasiModel destinasiBaru = await _service.tambahDestinasi(
         destinasi,
       );
-
-      // Perbarui daftar destinasi setelah insert.
-      _listDestinasi = await _service.getAllDestinasi();
+      await _catatAktivitas('Admin menambahkan destinasi baru.');
+      await loadDestinasi();
 
       _isSuccess = true;
 
@@ -269,8 +314,9 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.updateDestinasi(id, destinasi);
+      await _catatAktivitas('Admin memperbarui data destinasi (ID: $id).');
 
-      _listDestinasi = await _service.getAllDestinasi();
+      await loadDestinasi();
 
       _isSuccess = true;
       return true;
@@ -297,8 +343,8 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.hapusDestinasi(id);
-
-      _listDestinasi = await _service.getAllDestinasi();
+      await _catatAktivitas('Admin menghapus destinasi (ID: $id).');
+      await loadDestinasi();
 
       _isSuccess = true;
       return true;
