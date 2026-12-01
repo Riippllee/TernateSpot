@@ -21,7 +21,7 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: SplashPage(), // Menampilkan LoginPage di emulator
+    home: SplashPage(), // Menampilkan LoginPage di emulator
     );
   }
 }
