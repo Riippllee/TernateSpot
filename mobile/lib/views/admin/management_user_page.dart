@@ -209,7 +209,6 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       final matchFilter = switch (selectedFilter) {
         'Aktif' => u['active'] == true,
         'Nonaktif' => u['active'] == false,
-        'Admin' => u['role'] == 'Administrator',
         _ => true,
       };
 
@@ -353,17 +352,6 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                     const Color(0xFF167956),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: statCard(
-                    'Admin',
-                    adminCount.toString(),
-                    'Role',
-                    Icons.admin_panel_settings_outlined,
-                    const Color(0xFFE3E9FF),
-                    const Color(0xFF3A58A8),
-                  ),
-                ),
               ],
             ),
           ),
@@ -403,7 +391,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ['Semua', 'Aktif', 'Nonaktif', 'Admin'].map((label) {
+              children: ['Semua', 'Aktif', 'Nonaktif'].map((label) {
                 final selected = selectedFilter == label;
 
                 return Padding(
@@ -700,6 +688,8 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   Widget userCard(Map<String, dynamic> user) {
     final active = user['active'] as bool;
     final role = user['role'] as String;
+    final isAdmin =
+        role.toLowerCase() == 'admin' || role.toLowerCase() == 'administrator';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
@@ -788,44 +778,46 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                   scale: 0.83,
                   child: Switch(
                     value: active,
-                    onChanged: (value) async {
-                      final idUser = user['id_user'] as String;
-                      final oldStatus = user['active'] as bool;
+                    onChanged: isAdmin
+                        ? null
+                        : (value) async {
+                            final idUser = user['id_user'] as String;
+                            final oldStatus = user['active'] as bool;
 
-                      setState(() {
-                        user['active'] = value;
-                        user['last'] = value
-                            ? 'Aktif sekarang'
-                            : 'Nonaktif sekarang';
-                      });
+                            setState(() {
+                              user['active'] = value;
+                              user['last'] = value
+                                  ? 'Aktif sekarang'
+                                  : 'Nonaktif sekarang';
+                            });
 
-                      try {
-                        await _controller.updateUserStatus(idUser, value);
+                            try {
+                              await _controller.updateUserStatus(idUser, value);
 
-                        if (!mounted) return;
+                              if (!mounted) return;
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Status pengguna berhasil diperbarui.',
-                            ),
-                          ),
-                        );
-                      } catch (e) {
-                        if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Status pengguna berhasil diperbarui.',
+                                  ),
+                                ),
+                              );
+                            } catch (e) {
+                              if (!mounted) return;
 
-                        setState(() {
-                          user['active'] = oldStatus;
-                          user['last'] = oldStatus ? 'Aktif' : 'Nonaktif';
-                        });
+                              setState(() {
+                                user['active'] = oldStatus;
+                                user['last'] = oldStatus ? 'Aktif' : 'Nonaktif';
+                              });
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Gagal memperbarui status: $e'),
-                          ),
-                        );
-                      }
-                    },
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Gagal memperbarui status: $e'),
+                                ),
+                              );
+                            }
+                          },
                     activeColor: Colors.white,
                     activeTrackColor: const Color(0xFF006347),
                     inactiveThumbColor: Colors.white,
@@ -961,7 +953,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
               const SizedBox(height: 10),
 
               // Pilihan filter.
-              ...['Semua', 'Aktif', 'Nonaktif', 'Admin'].map(
+              ...['Semua', 'Aktif', 'Nonaktif'].map(
                 (option) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(option),
