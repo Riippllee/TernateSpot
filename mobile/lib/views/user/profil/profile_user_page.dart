@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -187,10 +186,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
     final text = value?.toString().toLowerCase().trim();
 
-    return text == 'true' ||
-        text == '1' ||
-        text == 'aktif' ||
-        text == 'active';
+    return text == 'true' || text == '1' || text == 'aktif' || text == 'active';
   }
 
   // ==========================================
@@ -246,58 +242,279 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
     final namaBaru = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Edit Profil'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: namaController,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Nama lengkap',
-                  prefixIcon: Icon(Icons.person_outline),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailController,
-                readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(),
-                  helperText: 'Email tidak dapat diubah di menu ini.',
-                ),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        child: Container(
+          width: 420,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.12),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final value = namaController.text.trim();
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // HEADER
+                Container(
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0875F9), Color(0xFF0756D8)],
+                    ),
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.20),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(
+                          Icons.person_outline,
+                          color: Colors.white,
+                          size: 27,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Edit Profil',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Perbarui informasi akun kamu',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
-                if (value.isEmpty) return;
+                const SizedBox(height: 24),
 
-                Navigator.pop(dialogContext, value);
-              },
-              child: const Text('Simpan'),
+                const Text(
+                  'Informasi Pribadi',
+                  style: TextStyle(
+                    color: warnaTeks,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Pastikan informasi akun kamu sudah benar.',
+                  style: TextStyle(color: warnaAbu, fontSize: 11),
+                ),
+
+                const SizedBox(height: 20),
+
+                // NAMA LENGKAP
+                const Text(
+                  'Nama Lengkap',
+                  style: TextStyle(
+                    color: warnaTeks,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                TextField(
+                  controller: namaController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan nama lengkap',
+                    prefixIcon: const Icon(
+                      Icons.person_outline,
+                      color: warnaBiru,
+                    ),
+                    filled: true,
+                    fillColor: warnaLatar,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: const BorderSide(color: Color(0xFFE7ECF4)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: const BorderSide(
+                        color: warnaBiru,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 17),
+
+                // EMAIL
+                const Text(
+                  'Alamat Email',
+                  style: TextStyle(
+                    color: warnaTeks,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                TextField(
+                  controller: emailController,
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(
+                      Icons.email_outlined,
+                      color: warnaBiru,
+                    ),
+                    filled: true,
+                    fillColor: warnaLatar,
+                    helperText: 'Email tidak dapat diubah di menu ini.',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: const BorderSide(color: Color(0xFFE7ECF4)),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 17),
+
+                // INFORMASI
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDF5FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline, color: warnaBiru, size: 18),
+                      SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'Periksa kembali informasi sebelum menyimpan perubahan.',
+                          style: TextStyle(
+                            color: warnaTeks,
+                            fontSize: 11,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 22),
+
+                // TOMBOL
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: warnaAbu,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: const BorderSide(color: Color(0xFFE1E6EF)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Batal'),
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final value = namaController.text.trim();
+
+                          if (value.isEmpty) {
+                            pesan('Nama lengkap wajib diisi.');
+                            return;
+                          }
+
+                          Navigator.pop(dialogContext, value);
+                        },
+                        icon: const Icon(Icons.check_circle_outline, size: 18),
+                        label: const Text('Simpan'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: warnaBiru,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ),
     );
 
     namaController.dispose();
     emailController.dispose();
+
+    // =================================
+    // LOGIKA SUPABASE (TETAP DIPAKAI)
+    // =================================
 
     if (namaBaru == null || !mounted) return;
 
@@ -393,9 +610,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       case 'ulasan':
         await Navigator.push<void>(
           context,
-          MaterialPageRoute<void>(
-            builder: (context) => const UlasanSayaPage(),
-          ),
+          MaterialPageRoute<void>(builder: (context) => const UlasanSayaPage()),
         );
 
         if (mounted) {
@@ -634,11 +849,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                   onTap: _isProcessing ? null : editProfil,
                   child: const Padding(
                     padding: EdgeInsets.all(12),
-                    child: Icon(
-                      Icons.edit,
-                      color: Colors.white,
-                      size: 22,
-                    ),
+                    child: Icon(Icons.edit, color: Colors.white, size: 22),
                   ),
                 ),
               ),
@@ -676,11 +887,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                               );
                             },
                           )
-                        : const Icon(
-                            Icons.person,
-                            size: 48,
-                            color: warnaAbu,
-                          ),
+                        : const Icon(Icons.person, size: 48, color: warnaAbu),
                   ),
                 ),
                 Positioned(
@@ -733,10 +940,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           // ROLE
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 7,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(20),
@@ -759,10 +963,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           Text(
             email,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
 
           const SizedBox(height: 8),
@@ -770,10 +971,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           const Text(
             'Ketuk foto untuk mengganti foto profil',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 10),
           ),
         ],
       ),
@@ -789,10 +987,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       offset: const Offset(0, -18),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 18),
-        padding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 10,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(17),
@@ -823,11 +1018,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ),
             ),
 
-            Container(
-              width: 1,
-              height: 38,
-              color: const Color(0xFFE2E6EE),
-            ),
+            Container(width: 1, height: 38, color: const Color(0xFFE2E6EE)),
 
             Expanded(
               child: _buildStatisticItem(
@@ -841,11 +1032,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ),
             ),
 
-            Container(
-              width: 1,
-              height: 38,
-              color: const Color(0xFFE2E6EE),
-            ),
+            Container(width: 1, height: 38, color: const Color(0xFFE2E6EE)),
 
             Expanded(
               child: _buildStatisticItem(
@@ -879,10 +1066,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 4,
-          horizontal: 5,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 5),
         child: Column(
           children: [
             Row(
@@ -901,13 +1085,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: warnaAbu,
-                fontSize: 11,
-              ),
-            ),
+            Text(label, style: const TextStyle(color: warnaAbu, fontSize: 11)),
           ],
         ),
       ),
@@ -1069,10 +1247,7 @@ class MenuProfilUser extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             color: Colors.white,
@@ -1093,11 +1268,7 @@ class MenuProfilUser extends StatelessWidget {
                   color: warnaIkon,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(
-                  ikon,
-                  color: warnaSimbol,
-                  size: 29,
-                ),
+                child: Icon(ikon, color: warnaSimbol, size: 29),
               ),
 
               const SizedBox(width: 18),
