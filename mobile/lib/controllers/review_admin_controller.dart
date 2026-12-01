@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../services/review_admin_service.dart';
+import '../services/log_admin_service.dart';
 
 class ReviewAdminController extends ChangeNotifier {
   final ReviewAdminService _service = ReviewAdminService();
+
+  final LogAdminService _logAdminService = LogAdminService();
+
+  // ============================================
+  // PENCATATAN AKTIVITAS ADMIN
+  // ============================================
+
+  Future<void> _catatAktivitas(String aktivitas) async {
+    try {
+      await _logAdminService.tambahLogAdmin(aktivitas);
+    } catch (e) {
+      debugPrint('Gagal mencatat aktivitas admin: $e');
+    }
+  }
 
   // Menyimpan seluruh data ulasan.
   List<Map<String, dynamic>> _ulasan = [];
@@ -110,6 +126,10 @@ class ReviewAdminController extends ChangeNotifier {
 
       _ulasan.removeWhere((item) => item['id_ulasan'] == idUlasan);
 
+      await _catatAktivitas(
+        'Ulasan|Menghapus Ulasan Pengunjung|Admin menghapus ulasan pengunjung.',
+      );
+
       notifyListeners();
       return true;
     } catch (e) {
@@ -140,6 +160,12 @@ class ReviewAdminController extends ChangeNotifier {
       if (index != -1) {
         _ulasan[index]['status'] = status;
       }
+
+      await _catatAktivitas(
+        status
+            ? 'Ulasan|Menyetujui Ulasan Pengunjung|Admin mempublikasikan ulasan pengunjung.'
+            : 'Ulasan|Menyembunyikan Ulasan Pengunjung|Admin menyembunyikan ulasan pengunjung.',
+      );
 
       notifyListeners();
       return true;
