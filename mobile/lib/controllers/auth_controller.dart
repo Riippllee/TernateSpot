@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
-
 // ==========================================
 // USER CONTROLLER
 // ==========================================
@@ -23,9 +22,11 @@ class UserController {
 class AuthController {
   final AuthService _authService = AuthService();
 
-  // LOGIN EMAIL & PASSWORD
+  // LOGIN EMAIL DAN PASSWORD
   Future<AuthResponse> login(String email, String password) async {
-    if (email.trim().isEmpty) {
+    final emailBersih = email.trim().toLowerCase();
+
+    if (emailBersih.isEmpty) {
       throw Exception('Email tidak boleh kosong');
     }
 
@@ -33,7 +34,7 @@ class AuthController {
       throw Exception('Password tidak boleh kosong');
     }
 
-    return await _authService.login(email.trim().toLowerCase(), password);
+    return await _authService.login(emailBersih, password);
   }
 
   // LOGIN GOOGLE
@@ -46,17 +47,20 @@ class AuthController {
     }
   }
 
-  // REGISTER
+  // REGISTER USER
   Future<AuthResponse> register(
     String nama,
     String email,
     String password,
   ) async {
-    if (nama.trim().isEmpty) {
+    final namaBersih = nama.trim();
+    final emailBersih = email.trim().toLowerCase();
+
+    if (namaBersih.isEmpty) {
       throw Exception('Nama tidak boleh kosong');
     }
 
-    if (email.trim().isEmpty) {
+    if (emailBersih.isEmpty) {
       throw Exception('Email tidak boleh kosong');
     }
 
@@ -64,31 +68,30 @@ class AuthController {
       throw Exception('Password tidak boleh kosong');
     }
 
-    return await _authService.signUp(
-      nama.trim(),
-      email.trim().toLowerCase(),
-      password,
-    );
+    return await _authService.signUp(namaBersih, emailBersih, password);
   }
 
-  // FORGOT PASSWORD
+  // LUPA PASSWORD
   Future<void> forgotPassword(String email) async {
-    if (email.trim().isEmpty) {
+    final emailBersih = email.trim().toLowerCase();
+
+    if (emailBersih.isEmpty) {
       throw Exception('Email tidak boleh kosong');
     }
 
-    await _authService.forgotPassword(email.trim().toLowerCase());
+    await _authService.forgotPassword(emailBersih);
   }
 
-  // RESET PASSWORD - MENGIRIM LINK RESET
+  // RESET PASSWORD
   Future<bool> resetPassword(String email) async {
-    if (email.trim().isEmpty) {
+    final emailBersih = email.trim().toLowerCase();
+
+    if (emailBersih.isEmpty) {
       return false;
     }
 
     try {
-      await _authService.resetPassword(email.trim().toLowerCase());
-
+      await _authService.resetPassword(emailBersih);
       return true;
     } catch (e) {
       debugPrint('Error reset password: $e');

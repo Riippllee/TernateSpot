@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:ternatespot/views/admin/admin_shell.dart';
+import 'package:ternatespot/views/admin/home_page.dart';
 
 import 'splash_page.dart';
 import 'login_page.dart';
@@ -188,24 +190,38 @@ class _AuthWrapperState extends State<AuthWrapper> {
           .toLowerCase();
 
       // Aplikasi ini difokuskan untuk pengguna biasa.
-      if (role != 'user') {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = 'Akun ini tidak memiliki akses ke aplikasi User.';
-        });
-
-        return;
-      }
+      // ========================================
+      // NAVIGASI BERDASARKAN ROLE
+      // ========================================
 
       if (!mounted || requestId != _resolutionId) return;
 
-      // Mengarahkan pengguna ke Beranda User.
-      setState(() {
-        _destination = const BerandaPage();
-        _isLoading = false;
-        _errorMessage = null;
-      });
+      if (role == 'admin') {
+        setState(() {
+          _destination = const AdminShell();
+          _isLoading = false;
+          _errorMessage = null;
+        });
 
+        debugPrint('ROLE: ADMIN');
+        debugPrint('Navigasi ke Beranda Admin berhasil.');
+      } else if (role == 'user') {
+        setState(() {
+          _destination = const BerandaPage();
+          _isLoading = false;
+          _errorMessage = null;
+        });
+
+        debugPrint('ROLE: USER');
+        debugPrint('Navigasi ke Beranda User berhasil.');
+      } else {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Role akun tidak dikenali. Hubungi Admin.';
+        });
+
+        debugPrint('ROLE TIDAK DIKENALI: $role');
+      }
       debugPrint('ROLE USER: $role');
       debugPrint('Navigasi ke Beranda User berhasil.');
     } catch (e) {
