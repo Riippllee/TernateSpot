@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -27,7 +28,6 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
 
   final SupabaseClient _supabase = Supabase.instance.client;
 
-  // CONTROLLER DAN FORM ULASAN
   late final UlasanUserController _ulasanController;
   final TextEditingController _komentarController = TextEditingController();
 
@@ -35,24 +35,15 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
   bool _showReviewForm = false;
   bool _isEditingReview = false;
 
-  // STATUS FAVORIT
   bool _isFavorite = false;
   bool _isFavoriteLoading = true;
   bool _isFavoriteProcessing = false;
-
-  // ==========================================
-  // WARNA TEMA TERNATESPOT
-  // ==========================================
 
   static const Color primaryColor = Color(0xFF0875ED);
   static const Color darkColor = Color(0xFF172B4D);
   static const Color backgroundColor = Color(0xFFF5F8FC);
   static const Color textColor = Color(0xFF64748B);
   static const Color lightBlueColor = Color(0xFFE5F3FC);
-
-  // ==========================================
-  // LIFECYCLE
-  // ==========================================
 
   @override
   void initState() {
@@ -89,17 +80,13 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
     super.dispose();
   }
 
-  // ==========================================
   // MEMUAT DATA ULASAN
-  // ==========================================
 
   void _loadUlasan() {
     _ulasanController.loadData(widget.destinasiId);
   }
 
-  // ==========================================
   // MEMUAT DATA DETAIL
-  // ==========================================
 
   void _loadDetail() {
     _detailFuture = widget.controller.getDetailDestinasi(widget.destinasiId);
@@ -111,9 +98,7 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
     });
   }
 
-  // ==========================================
   // HELPER DATA
-  // ==========================================
 
   String _displayText(String value, String fallback) {
     final result = value.trim();
@@ -134,9 +119,7 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
         destinasi.longitude <= 180;
   }
 
-  // ==========================================
   // NOTIFIKASI
-  // ==========================================
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -155,9 +138,7 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
       );
   }
 
-  // ==========================================
   // MEMBUKA GOOGLE MAPS
-  // ==========================================
 
   Future<void> _openGoogleMaps(DestinasiUserModel destinasi) async {
     if (!_hasValidCoordinates(destinasi)) {
@@ -184,9 +165,7 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
     }
   }
 
-  // ==========================================
   // MENYALIN INFORMASI DESTINASI
-  // ==========================================
 
   Future<void> _copyLocationInfo(DestinasiUserModel destinasi) async {
     final alamat = _displayText(destinasi.alamat, 'Alamat belum tersedia');
@@ -198,8 +177,7 @@ class _DetailDestinasiPageState extends State<DetailDestinasiPage> {
           }).toString()
         : 'Koordinat belum tersedia';
 
-    final informasi =
-        '''
+    final informasi = '''
 ${destinasi.namaDestinasi}
 
 Alamat:
@@ -211,21 +189,17 @@ $mapsLink
 
     try {
       await Clipboard.setData(ClipboardData(text: informasi));
-
       _showMessage('Informasi destinasi berhasil disalin.');
     } catch (_) {
       _showMessage('Gagal menyalin informasi destinasi.');
     }
   }
 
-  // ==========================================
-  // MEMUAT STATUS FAVORIT DARI SUPABASE
-  // ==========================================
+  // MEMUAT STATUS FAVORIT
 
   Future<void> _loadFavoriteStatus() async {
     final user = _supabase.auth.currentUser;
 
-    // Pengguna belum login.
     if (user == null) {
       if (!mounted) return;
 
@@ -279,9 +253,7 @@ $mapsLink
     }
   }
 
-  // ==========================================
   // TAMBAH / HAPUS FAVORIT
-  // ==========================================
 
   Future<void> _toggleFavorite() async {
     final user = _supabase.auth.currentUser;
@@ -299,7 +271,6 @@ $mapsLink
 
     try {
       if (_isFavorite) {
-        // HAPUS FAVORIT
         await _supabase
             .from('favorit')
             .delete()
@@ -314,7 +285,6 @@ $mapsLink
 
         _showMessage('Destinasi dihapus dari favorit.');
       } else {
-        // PERIKSA APAKAH FAVORIT SUDAH ADA
         final existing = await _supabase
             .from('favorit')
             .select('id_destinasi')
@@ -322,7 +292,6 @@ $mapsLink
             .eq('id_destinasi', widget.destinasiId)
             .limit(1);
 
-        // TAMBAHKAN FAVORIT JIKA BELUM ADA
         if (existing.isEmpty) {
           await _supabase.from('favorit').insert({
             'id_user': user.id,
@@ -356,9 +325,7 @@ $mapsLink
     }
   }
 
-  // ==========================================
   // BUILD UTAMA
-  // ==========================================
 
   @override
   Widget build(BuildContext context) {
@@ -403,9 +370,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // DETAIL DESTINASI
-  // ==========================================
 
   Widget _buildDetail(DestinasiUserModel destinasi) {
     final namaKategori = widget.controller.getNamaKategori(
@@ -413,7 +378,6 @@ $mapsLink
     );
 
     final foto = destinasi.fotoUtama.trim();
-
     final hasPhoto = foto.isNotEmpty && foto.toLowerCase() != 'null';
 
     final deskripsi = _displayText(
@@ -461,7 +425,10 @@ $mapsLink
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 6, child: _buildAboutSection(deskripsi)),
+                        Expanded(
+                          flex: 6,
+                          child: _buildAboutSection(deskripsi),
+                        ),
                         const SizedBox(width: 22),
                         Expanded(
                           flex: 5,
@@ -486,15 +453,10 @@ $mapsLink
 
                   const SizedBox(height: 32),
 
-                  // RATING DAN ULASAN PENGUNJUNG
+                  // RATING DAN ULASAN
                   _buildReviewSection(),
 
                   const SizedBox(height: 28),
-
-                  // ID DESTINASI
-                  _buildFooter(destinasi),
-
-                  const SizedBox(height: 20),
                 ],
               ),
             ),
@@ -504,9 +466,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // RATING DAN ULASAN PENGUNJUNG
-  // ==========================================
 
   Widget _buildReviewSection() {
     return AnimatedBuilder(
@@ -532,6 +492,7 @@ $mapsLink
               ],
             ),
             const SizedBox(height: 12),
+
             if (_ulasanController.isLoading && noData)
               const Padding(
                 padding: EdgeInsets.all(28),
@@ -648,9 +609,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // RINGKASAN RATING
-  // ==========================================
 
   Widget _buildRatingSummary() {
     final average = _ulasanController.rataRataRating;
@@ -744,9 +703,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // AKSI ULASAN PENGGUNA
-  // ==========================================
 
   Widget _buildMyReviewActions(UlasanUserModel? myReview) {
     if (myReview == null) {
@@ -816,9 +773,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // MEMBUKA FORM ULASAN
-  // ==========================================
 
   void _openReviewForm({UlasanUserModel? ulasan}) {
     if (_supabase.auth.currentUser == null) {
@@ -845,9 +800,7 @@ $mapsLink
     _ulasanController.clearError();
   }
 
-  // ==========================================
   // MENYIMPAN ULASAN
-  // ==========================================
 
   Future<void> _submitReview() async {
     if (_supabase.auth.currentUser == null) {
@@ -906,9 +859,7 @@ $mapsLink
     }
   }
 
-  // ==========================================
   // MENGHAPUS ULASAN
-  // ==========================================
 
   Future<void> _deleteMyReview() async {
     final review = _ulasanController.ulasanSaya;
@@ -955,9 +906,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // FORM INPUT ULASAN
-  // ==========================================
 
   Widget _buildReviewForm() {
     return _contentCard(
@@ -1076,9 +1025,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // KARTU ULASAN PENGUNJUNG
-  // ==========================================
 
   Widget _buildReviewCard(UlasanUserModel review) {
     return _contentCard(
@@ -1128,9 +1075,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // FOTO PROFIL PENGULAS
-  // ==========================================
 
   Widget _buildReviewerAvatar(UlasanUserModel review) {
     final photo = review.fotoProfil?.trim();
@@ -1167,9 +1112,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // BINTANG RATING
-  // ==========================================
 
   Widget _buildStarRow(double rating, {double size = 16}) {
     return Row(
@@ -1180,17 +1123,15 @@ $mapsLink
         final icon = rating >= value
             ? Icons.star
             : rating >= value - 0.5
-            ? Icons.star_half
-            : Icons.star_border;
+                ? Icons.star_half
+                : Icons.star_border;
 
         return Icon(icon, color: const Color(0xFFF5B942), size: size);
       }),
     );
   }
 
-  // ==========================================
   // ULASAN KOSONG
-  // ==========================================
 
   Widget _buildEmptyReviews() {
     return _contentCard(
@@ -1213,9 +1154,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // FORMAT TANGGAL ULASAN
-  // ==========================================
 
   String _formatReviewDate(DateTime date) {
     final local = date.toLocal();
@@ -1224,9 +1163,7 @@ $mapsLink
         '${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 
-  // ==========================================
   // HERO FOTO DESTINASI
-  // ==========================================
 
   Widget _buildHero(
     DestinasiUserModel destinasi, {
@@ -1242,7 +1179,6 @@ $mapsLink
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // FOTO
             if (hasPhoto)
               Image.network(
                 foto,
@@ -1288,9 +1224,7 @@ $mapsLink
                     tooltip: 'Salin informasi',
                     onPressed: () => _copyLocationInfo(destinasi),
                   ),
-
                   const SizedBox(width: 10),
-
                   _heroIconButton(
                     icon: _isFavorite ? Icons.favorite : Icons.favorite_border,
                     tooltip: _isFavorite
@@ -1328,9 +1262,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // TOMBOL ICON PADA FOTO
-  // ==========================================
 
   Widget _heroIconButton({
     required IconData icon,
@@ -1362,9 +1294,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // KATEGORI DESTINASI
-  // ==========================================
 
   Widget _buildCategoryChip(String kategori) {
     return Container(
@@ -1391,9 +1321,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // BAGIAN TENTANG DESTINASI
-  // ==========================================
 
   Widget _buildAboutSection(String deskripsi) {
     return Column(
@@ -1412,9 +1340,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // BAGIAN LOKASI DESTINASI
-  // ==========================================
 
   Widget _buildLocationSection(DestinasiUserModel destinasi, String alamat) {
     return Column(
@@ -1510,9 +1436,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // TOMBOL AKSI
-  // ==========================================
 
   Widget _buildActionButtons(DestinasiUserModel destinasi) {
     return LayoutBuilder(
@@ -1563,7 +1487,6 @@ $mapsLink
           ),
         );
 
-        // LAYAR KECIL
         if (constraints.maxWidth < 520) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1571,7 +1494,6 @@ $mapsLink
           );
         }
 
-        // LAYAR BESAR
         return Row(
           children: [
             Expanded(child: mapButton),
@@ -1583,9 +1505,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // INFORMASI KOORDINAT
-  // ==========================================
 
   Widget _coordinateItem(String label, double value) {
     final coordinate = value.isFinite
@@ -1613,9 +1533,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // JUDUL SECTION
-  // ==========================================
 
   Widget _sectionTitle(String title) {
     return Text(
@@ -1628,9 +1546,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // KARTU KONTEN
-  // ==========================================
 
   Widget _contentCard({required Widget child}) {
     return Container(
@@ -1651,22 +1567,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
-  // FOOTER DETAIL
-  // ==========================================
-
-  Widget _buildFooter(DestinasiUserModel destinasi) {
-    return Center(
-      child: Text(
-        'ID Destinasi: ${destinasi.idDestinasi}',
-        style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-      ),
-    );
-  }
-
-  // ==========================================
   // PLACEHOLDER FOTO
-  // ==========================================
 
   Widget _imagePlaceholder({bool loading = false}) {
     return Container(
@@ -1696,9 +1597,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // TAMPILAN ERROR
-  // ==========================================
 
   Widget _buildError() {
     return Center(
@@ -1744,9 +1643,7 @@ $mapsLink
     );
   }
 
-  // ==========================================
   // TAMPILAN DATA KOSONG
-  // ==========================================
 
   Widget _buildEmpty() {
     return Center(
