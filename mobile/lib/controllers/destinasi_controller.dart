@@ -5,12 +5,26 @@ import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
 import '../models/galeri_model.dart';
 import '../services/destinasi_service.dart';
+import '../services/log_admin_service.dart';
 
 import 'dart:typed_data';
 
 class DestinasiController extends ChangeNotifier {
   final DestinasiService _service = DestinasiService();
 
+  final LogAdminService _logAdminService = LogAdminService();
+
+  // ============================================
+  // PENCATATAN AKTIVITAS ADMIN
+  // ============================================
+
+  Future<void> _catatAktivitas(String aktivitas) async {
+    try {
+      await _logAdminService.tambahLogAdmin(aktivitas);
+    } catch (e) {
+      debugPrint('Gagal mencatat aktivitas admin: $e');
+    }
+  }
   // ============================================
   // STATE KATEGORI
   // ============================================
@@ -214,10 +228,18 @@ class DestinasiController extends ChangeNotifier {
     _isLoadingDestinasi = true;
     notifyListeners();
 
-    try {
-      await _service.tambahDestinasi(destinasi);
-      await loadDestinasi();
+try {
+  await _service.tambahDestinasi(destinasi);
 
+  await _catatAktivitas(
+    'Destinasi|Menambahkan Destinasi Baru|Admin menambahkan data destinasi ke katalog.',
+  );
+
+  await loadDestinasi();
+
+  _isSuccess = true;
+  return true;
+}
       _isSuccess = true;
       return true;
     } catch (e) {
