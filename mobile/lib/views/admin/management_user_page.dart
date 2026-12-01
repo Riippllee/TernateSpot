@@ -17,6 +17,8 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   final TextEditingController searchController = TextEditingController();
   final UserManagementController _controller = UserManagementController();
   final TextEditingController passwordController = TextEditingController();
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
 
   // Filter yang sedang dipilih.
   String selectedFilter = 'Semua';
@@ -220,7 +222,11 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   @override
   void dispose() {
     searchController.dispose();
+
+    nameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
+
     super.dispose();
   }
 
@@ -979,8 +985,6 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   // ======================================================
 
   void addUser() {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
     bool passwordVisible = false;
@@ -1404,14 +1408,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
           },
         );
       },
-    ).then((_) {
-      nameController.dispose();
-      emailController.dispose();
-
-      if (mounted) {
-        passwordController.clear();
-      }
-    });
+    );
   }
 
   // Label untuk kolom input popup.

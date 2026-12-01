@@ -233,14 +233,7 @@ class _HomePageState extends State<HomePage> {
           Stack(
             alignment: Alignment.center,
             children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Color(0xFF2C3A4B),
-                  size: 24,
-                ),
-                onPressed: () {},
-              ),
+
               Positioned(
                 top: 14,
                 right: 14,

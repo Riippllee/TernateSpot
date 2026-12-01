@@ -4,6 +4,7 @@ import 'package:ternatespot/views/admin/profile/keamanan_password.dart';
 import 'package:ternatespot/views/admin/profile/riwayat.dart';
 import 'package:ternatespot/views/auth/login_page.dart';
 import 'package:ternatespot/services/destinasi_service.dart';
+import 'package:image_picker/image_picker.dart';
 
 const Color warnaLatar = Color(0xFFF3F6FC);
 const Color warnaBiruUtama = Color(0xFF155EEF);
@@ -22,6 +23,9 @@ class ProfileAdminPage extends StatefulWidget {
 class _ProfileAdminPageState extends State<ProfileAdminPage> {
   // Service statistik dari Supabase
   final DestinasiService _destinasiService = DestinasiService();
+  final ImagePicker _imagePicker = ImagePicker();
+  final TextEditingController _namaEditCtrl = TextEditingController();
+  bool _isUploadingFoto = false;
 
   // Statistik profil admin
   int totalDestinasi = 0;
@@ -48,10 +52,93 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
     );
   }
 
-  void _editProfil() {
-    final namaCtrl = TextEditingController(text: namaAdmin);
-    final emailCtrl = TextEditingController(text: emailAdmin);
+  Future<void> _ubahFotoProfilAdmin() async {
+    if (_isUploadingFoto) return;
 
+    try {
+      final foto = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+
+      if (foto == null || !mounted) return;
+
+      final ekstensi = foto.name.split('.').last.toLowerCase();
+
+      if (!['jpg', 'jpeg', 'png'].contains(ekstensi)) {
+        _tampilkanPesan('Foto harus berformat JPG atau PNG.');
+        return;
+      }
+
+      final bytes = await foto.readAsBytes();
+
+      if (bytes.length > 5 * 1024 * 1024) {
+        _tampilkanPesan('Ukuran foto maksimal 5 MB.');
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() => _isUploadingFoto = true);
+
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Sesi Admin tidak ditemukan.');
+      }
+
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final path = '${user.id}/avatar_$timestamp.$ekstensi';
+
+      final contentType = ekstensi == 'png' ? 'image/png' : 'image/jpeg';
+
+      // Upload foto ke Supabase Storage.
+      await supabase.storage
+          .from('foto-profil')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: contentType, upsert: false),
+          );
+
+      final url = supabase.storage.from('foto-profil').getPublicUrl(path);
+
+      // Simpan URL ke profil Admin.
+      final hasil = await supabase
+          .from('user')
+          .update({
+            'foto_profil': url,
+            'tanggal_perubahan': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id_user', user.id)
+          .select('id_user, foto_profil')
+          .maybeSingle();
+
+      if (hasil == null) {
+        throw Exception('Data foto profil tidak berhasil diperbarui.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        fotoProfilAdmin = url;
+      });
+
+      _tampilkanPesan('Foto profil berhasil diperbarui.');
+    } catch (e) {
+      debugPrint('ERROR UPLOAD FOTO ADMIN: $e');
+
+      if (!mounted) return;
+      _tampilkanPesan('Gagal mengganti foto profil Admin.');
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingFoto = false);
+      }
+    }
+  }
+
+  void _editProfil() {
+    _namaEditCtrl.text = namaAdmin;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -127,7 +214,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Perbarui nama & email administrator',
+                                  'Perbarui nama tampilan administrator',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFFDBEAFE),
@@ -193,7 +280,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                       ),
                       const SizedBox(height: 6),
                       TextField(
-                        controller: namaCtrl,
+                        controller: _namaEditCtrl,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -233,59 +320,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Email Administrator',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: warnaTeksUtama,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: emailCtrl,
-                        readOnly: true,
-                        keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: warnaTeksUtama,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Masukkan email aktif',
-                          prefixIcon: const Icon(
-                            Icons.alternate_email_rounded,
-                            color: warnaTeksUtama,
-                            size: 20,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: warnaBiruUtama,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
+
                       const SizedBox(height: 22),
                       Row(
                         children: [
@@ -317,7 +352,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                               height: 46,
                               child: ElevatedButton.icon(
                                 onPressed: () async {
-                                  final namaBaru = namaCtrl.text.trim();
+                                  final namaBaru = _namaEditCtrl.text.trim();
 
                                   if (namaBaru.isEmpty) {
                                     _tampilkanPesan(
@@ -337,31 +372,42 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                                       );
                                     }
 
-                                    await supabase
+                                    final hasil = await supabase
                                         .from('user')
                                         .update({
                                           'nama': namaBaru,
                                           'tanggal_perubahan': DateTime.now()
+                                              .toUtc()
                                               .toIso8601String(),
                                         })
-                                        .eq('id_user', currentUser.id);
+                                        .eq('id_user', currentUser.id)
+                                        .select('id_user, nama')
+                                        .maybeSingle();
+
+                                    if (hasil == null) {
+                                      throw Exception(
+                                        'Profil tidak diperbarui. Periksa ID pengguna dan kebijakan RLS Supabase.',
+                                      );
+                                    }
 
                                     if (!mounted) return;
 
-                                    Navigator.pop(ctx);
+                                    Navigator.of(ctx).pop();
 
                                     await _loadProfilAdmin();
+
+                                    if (!mounted) return;
 
                                     _tampilkanPesan(
                                       'Profil administrator berhasil diperbarui.',
                                     );
                                   } catch (e) {
-                                    debugPrint('ERROR UPDATE PROFIL: $e');
+                                    debugPrint('ERROR UPDATE PROFIL ADMIN: $e');
 
                                     if (!mounted) return;
 
                                     _tampilkanPesan(
-                                      'Gagal memperbarui profil administrator.',
+                                      'Gagal memperbarui profil: $e',
                                     );
                                   }
                                 },
@@ -574,6 +620,11 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
   // ============================================
   // LOAD STATISTIK PROFIL ADMIN
   // ============================================
+  @override
+  void dispose() {
+    _namaEditCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -915,47 +966,93 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Avatar dengan Ring Gradien
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [Color(0xFF2E90FA), warnaBiruUtama],
-                              ),
-                            ),
-                            child: Container(
-                              width: 56,
-                              height: 56,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFEFF4FF),
-                              ),
-                              child: ClipOval(
-                                child:
-                                    fotoProfilAdmin != null &&
-                                        fotoProfilAdmin!.isNotEmpty
-                                    ? Image.network(
-                                        fotoProfilAdmin!,
-                                        width: 56,
-                                        height: 56,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) {
-                                              return const Icon(
-                                                Icons.person_rounded,
-                                                color: warnaBiruUtama,
-                                                size: 32,
-                                              );
-                                            },
-                                      )
-                                    : const Icon(
-                                        Icons.person_rounded,
-                                        color: warnaBiruUtama,
-                                        size: 32,
+
+                          GestureDetector(
+                            onTap: _isUploadingFoto
+                                ? null
+                                : _ubahFotoProfilAdmin,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(0xFF2E90FA),
+                                        warnaBiruUtama,
+                                      ],
+                                    ),
+                                  ),
+                                  child: Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFFEFF4FF),
+                                    ),
+                                    child: ClipOval(
+                                      child:
+                                          fotoProfilAdmin != null &&
+                                              fotoProfilAdmin!.isNotEmpty
+                                          ? Image.network(
+                                              fotoProfilAdmin!,
+                                              width: 56,
+                                              height: 56,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (context, error, stackTrace) {
+                                                    return const Icon(
+                                                      Icons.person_rounded,
+                                                      color: warnaBiruUtama,
+                                                      size: 32,
+                                                    );
+                                                  },
+                                            )
+                                          : const Icon(
+                                              Icons.person_rounded,
+                                              color: warnaBiruUtama,
+                                              size: 32,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+
+                                // Indikator proses upload / tombol kamera.
+                                Positioned(
+                                  right: -4,
+                                  bottom: -4,
+                                  child: Container(
+                                    width: 27,
+                                    height: 27,
+                                    decoration: BoxDecoration(
+                                      color: warnaBiruUtama,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2,
                                       ),
-                              ),
+                                    ),
+                                    child: _isUploadingFoto
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(5),
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.camera_alt_rounded,
+                                            size: 15,
+                                            color: Colors.white,
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+
                           const SizedBox(width: 14),
                           // Info Nama, Role, dan Email
                           Expanded(
@@ -964,12 +1061,16 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                               children: [
                                 Row(
                                   children: [
-                                    Text(
-                                      namaAdmin,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                        color: warnaTeksUtama,
+                                    Flexible(
+                                      child: Text(
+                                        namaAdmin,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                          color: warnaTeksUtama,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 5),

@@ -3,6 +3,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../controllers/profile_controller.dart';
 import '../ulasan/ulasan_saya_page.dart';
+import '../../admin/profile/keamanan_password.dart';
+import 'keamanan_password_user_page.dart';
 
 class ProfileUserPage extends StatefulWidget {
   const ProfileUserPage({super.key});
@@ -619,7 +621,16 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         break;
 
       case 'pengaturan':
-        await editProfil();
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => KeamananPassworUserPage(),
+          ),
+        );
+
+        if (mounted) {
+          await loadProfile();
+        }
         break;
 
       case 'tentang':
