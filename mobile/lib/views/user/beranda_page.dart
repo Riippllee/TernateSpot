@@ -1,12 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../controllers/destinasi_user_controller.dart';
 import '../../controllers/profile_controller.dart';
-import '../destinasi/detail_destinasi_page.dart';
-import '../destinasi/lokasi_destinasi_page.dart';
-import 'profile_user_page.dart';
+import 'destinasi/detail_destinasi_page.dart';
+import 'destinasi/lokasi_destinasi_page.dart';
+import 'profil/profile_user_page.dart';
 
 // =====================================================
 // BERANDA TERNATESPOT
@@ -338,9 +337,7 @@ class _BerandaPageState extends State<BerandaPage> {
     }
 
     if (_isLoadingFavorites) {
-      _showFavoriteMessage(
-        'Daftar favorit sedang dimuat. Coba lagi sebentar.',
-      );
+      _showFavoriteMessage('Daftar favorit sedang dimuat. Coba lagi sebentar.');
       return;
     }
 
@@ -353,9 +350,7 @@ class _BerandaPageState extends State<BerandaPage> {
       if (!mounted) return;
 
       if (_favoriteLoadError != null) {
-        _showFavoriteMessage(
-          'Favorit belum dapat dimuat. Silakan coba lagi.',
-        );
+        _showFavoriteMessage('Favorit belum dapat dimuat. Silakan coba lagi.');
         return;
       }
     }
@@ -476,9 +471,7 @@ class _BerandaPageState extends State<BerandaPage> {
   Future<void> openProfile() async {
     final hasil = await Navigator.push<int>(
       context,
-      MaterialPageRoute<int>(
-        builder: (context) => const ProfileUserPage(),
-      ),
+      MaterialPageRoute<int>(builder: (context) => const ProfileUserPage()),
     );
 
     if (!mounted) return;
@@ -512,12 +505,10 @@ class _BerandaPageState extends State<BerandaPage> {
 
             Expanded(
               child: selectedBottomIndex == 1
-                  ? LokasiDestinasiPage(
-                      controller: _destinasiController,
-                    )
+                  ? LokasiDestinasiPage(controller: _destinasiController)
                   : selectedBottomIndex == 2
-                      ? _buildFavoritesPage()
-                      : _buildHomePage(),
+                  ? _buildFavoritesPage()
+                  : _buildHomePage(),
             ),
           ],
         ),
@@ -542,9 +533,7 @@ class _BerandaPageState extends State<BerandaPage> {
           SizedBox(
             width: 44,
             height: 37,
-            child: CustomPaint(
-              painter: TernateLogoPainter(),
-            ),
+            child: CustomPaint(painter: TernateLogoPainter()),
           ),
 
           const SizedBox(width: 5),
@@ -612,11 +601,7 @@ class _BerandaPageState extends State<BerandaPage> {
                           );
                         },
                       )
-                    : const Icon(
-                        Icons.person,
-                        size: 19,
-                        color: primaryBlue,
-                      ),
+                    : const Icon(Icons.person, size: 19, color: primaryBlue),
               ),
             ),
           ),
@@ -697,9 +682,7 @@ class _BerandaPageState extends State<BerandaPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(25),
-          border: Border.all(
-            color: const Color(0xFFE7ECF3),
-          ),
+          border: Border.all(color: const Color(0xFFE7ECF3)),
         ),
 
         child: TextField(
@@ -712,16 +695,9 @@ class _BerandaPageState extends State<BerandaPage> {
           decoration: const InputDecoration(
             hintText: 'Cari destinasi di Ternate...',
 
-            hintStyle: TextStyle(
-              fontSize: 12,
-              color: secondaryText,
-            ),
+            hintStyle: TextStyle(fontSize: 12, color: secondaryText),
 
-            prefixIcon: Icon(
-              Icons.search,
-              size: 20,
-              color: secondaryText,
-            ),
+            prefixIcon: Icon(Icons.search, size: 20, color: secondaryText),
 
             suffixIcon: Icon(
               Icons.arrow_forward_ios_rounded,
@@ -765,10 +741,7 @@ class _BerandaPageState extends State<BerandaPage> {
                   return Container(
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          Color(0xFF0B65B5),
-                          Color(0xFF55A6C8),
-                        ],
+                        colors: [Color(0xFF0B65B5), Color(0xFF55A6C8)],
                       ),
                     ),
 
@@ -826,10 +799,7 @@ class _BerandaPageState extends State<BerandaPage> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
 
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                      ),
+                      style: TextStyle(color: Colors.white, fontSize: 10),
                     ),
 
                     const SizedBox(height: 8),
@@ -845,9 +815,7 @@ class _BerandaPageState extends State<BerandaPage> {
                           foregroundColor: primaryBlue,
                           elevation: 0,
 
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
 
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -903,10 +871,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
             child: Row(
               children: categories.map((category) {
-                return _categoryButton(
-                  category,
-                  _getCategoryIcon(category),
-                );
+                return _categoryButton(category, _getCategoryIcon(category));
               }).toList(),
             ),
           ),
@@ -957,10 +922,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
         margin: const EdgeInsets.only(right: 8),
 
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 9,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
 
         decoration: BoxDecoration(
           color: isSelected ? primaryBlue : Colors.white,
@@ -968,9 +930,7 @@ class _BerandaPageState extends State<BerandaPage> {
           borderRadius: BorderRadius.circular(22),
 
           border: Border.all(
-            color: isSelected
-                ? primaryBlue
-                : const Color(0xFFE5E9F1),
+            color: isSelected ? primaryBlue : const Color(0xFFE5E9F1),
           ),
         ),
 
@@ -1010,16 +970,11 @@ class _BerandaPageState extends State<BerandaPage> {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 35),
 
-        child: Center(
-          child: CircularProgressIndicator(
-            color: primaryBlue,
-          ),
-        ),
+        child: Center(child: CircularProgressIndicator(color: primaryBlue)),
       );
     }
 
-    if (_destinasiController.errorMessage != null &&
-        destinations.isEmpty) {
+    if (_destinasiController.errorMessage != null && destinations.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(20),
 
@@ -1037,10 +992,7 @@ class _BerandaPageState extends State<BerandaPage> {
               const Text(
                 'Destinasi belum dapat dimuat.',
 
-                style: TextStyle(
-                  color: textColor,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
               ),
 
               const SizedBox(height: 6),
@@ -1050,10 +1002,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
                 textAlign: TextAlign.center,
 
-                style: const TextStyle(
-                  color: secondaryText,
-                  fontSize: 11,
-                ),
+                style: const TextStyle(color: secondaryText, fontSize: 11),
               ),
 
               const SizedBox(height: 10),
@@ -1115,28 +1064,19 @@ class _BerandaPageState extends State<BerandaPage> {
           child: Text(
             'Temukan tempat menarik untuk dikunjungi.',
 
-            style: TextStyle(
-              fontSize: 11,
-              color: secondaryText,
-            ),
+            style: TextStyle(fontSize: 11, color: secondaryText),
           ),
         ),
 
         if (results.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 28,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 28),
 
             child: Center(
               child: Text(
                 'Belum ada destinasi untuk kategori ini.',
 
-                style: TextStyle(
-                  fontSize: 12,
-                  color: secondaryText,
-                ),
+                style: TextStyle(fontSize: 12, color: secondaryText),
               ),
             ),
           )
@@ -1415,134 +1355,123 @@ class _BerandaPageState extends State<BerandaPage> {
         Expanded(
           child: _isLoadingFavorites
               ? const Center(
-                  child: CircularProgressIndicator(
-                    color: primaryBlue,
-                  ),
+                  child: CircularProgressIndicator(color: primaryBlue),
                 )
               : _favoriteLoadError != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.cloud_off_outlined,
-                              size: 45,
-                              color: secondaryText,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Daftar favorit belum dapat dimuat.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: textColor,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _favoriteLoadError!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: secondaryText,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _loadFavorites,
-                              child: const Text('Coba Lagi'),
-                            ),
-                          ],
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_outlined,
+                          size: 45,
+                          color: secondaryText,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Daftar favorit belum dapat dimuat.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _favoriteLoadError!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: secondaryText,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _loadFavorites,
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _supabase.auth.currentUser == null
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 48,
+                          color: secondaryText,
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Silakan login untuk melihat destinasi favorit.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: textColor),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : favoriteItems.isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.favorite_border,
+                        size: 55,
+                        color: secondaryText,
+                      ),
+
+                      SizedBox(height: 12),
+
+                      Text(
+                        'Belum ada destinasi favorit',
+
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
                         ),
                       ),
-                    )
-                  : _supabase.auth.currentUser == null
-                      ? const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.lock_outline,
-                                  size: 48,
-                                  color: secondaryText,
-                                ),
-                                SizedBox(height: 12),
-                                Text(
-                                  'Silakan login untuk melihat destinasi favorit.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : favoriteItems.isEmpty
-                          ? const Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.favorite_border,
-                                    size: 55,
-                                    color: secondaryText,
-                                  ),
 
-                                  SizedBox(height: 12),
+                      SizedBox(height: 5),
 
-                                  Text(
-                                    'Belum ada destinasi favorit',
+                      Text(
+                        'Klik ikon hati pada destinasi yang kamu sukai.',
 
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: textColor,
-                                    ),
-                                  ),
+                        textAlign: TextAlign.center,
 
-                                  SizedBox(height: 5),
+                        style: TextStyle(fontSize: 11, color: secondaryText),
+                      ),
+                    ],
+                  ),
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 5,
+                  ),
 
-                                  Text(
-                                    'Klik ikon hati pada destinasi yang kamu sukai.',
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.78,
+                  ),
 
-                                    textAlign: TextAlign.center,
+                  itemCount: favoriteItems.length,
 
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: secondaryText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : GridView.builder(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 5,
-                              ),
-
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 0.78,
-                              ),
-
-                              itemCount: favoriteItems.length,
-
-                              itemBuilder: (context, index) {
-                                return _destinationCard(
-                                  favoriteItems[index],
-                                );
-                              },
-                            ),
+                  itemBuilder: (context, index) {
+                    return _destinationCard(favoriteItems[index]);
+                  },
+                ),
         ),
       ],
     );
@@ -1564,9 +1493,7 @@ class _BerandaPageState extends State<BerandaPage> {
       decoration: const BoxDecoration(
         color: Colors.white,
 
-        border: Border(
-          top: BorderSide(color: Color(0xFFEEEEEE)),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
       ),
 
       child: SafeArea(
@@ -1698,8 +1625,7 @@ class PencarianDestinasiPage extends StatefulWidget {
   });
 
   @override
-  State<PencarianDestinasiPage> createState() =>
-      _PencarianDestinasiPageState();
+  State<PencarianDestinasiPage> createState() => _PencarianDestinasiPageState();
 }
 
 class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
@@ -1852,8 +1778,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
           });
 
       final matchesCategory =
-          _selectedCategory == 'Semua' ||
-          item['category'] == _selectedCategory;
+          _selectedCategory == 'Semua' || item['category'] == _selectedCategory;
 
       return matchesSearch && matchesCategory;
     }).toList();
@@ -1899,10 +1824,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
 
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 9,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
 
         decoration: BoxDecoration(
           color: isSelected ? primaryBlue : Colors.white,
@@ -1910,9 +1832,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
           borderRadius: BorderRadius.circular(22),
 
           border: Border.all(
-            color: isSelected
-                ? primaryBlue
-                : const Color(0xFFE5E9F1),
+            color: isSelected ? primaryBlue : const Color(0xFFE5E9F1),
           ),
         ),
 
@@ -1995,9 +1915,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
 
         borderRadius: BorderRadius.circular(14),
 
-        border: Border.all(
-          color: const Color(0xFFEDF0F5),
-        ),
+        border: Border.all(color: const Color(0xFFEDF0F5)),
 
         boxShadow: [
           BoxShadow(
@@ -2132,9 +2050,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
                         ),
                       )
                     : Icon(
-                        isFavorite
-                            ? Icons.favorite
-                            : Icons.favorite_border,
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
                         color: isFavorite ? Colors.red : secondaryText,
                         size: 21,
                       ),
@@ -2198,11 +2114,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
   Widget _buildResults() {
     if (widget.controller.isLoading &&
         widget.controller.listDestinasi.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: primaryBlue,
-        ),
-      );
+      return const Center(child: CircularProgressIndicator(color: primaryBlue));
     }
 
     if (widget.controller.errorMessage != null &&
@@ -2226,10 +2138,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
               const Text(
                 'Destinasi belum dapat dimuat.',
 
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
               ),
 
               const SizedBox(height: 10),
@@ -2239,10 +2148,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
 
                 textAlign: TextAlign.center,
 
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: secondaryText,
-                ),
+                style: const TextStyle(fontSize: 11, color: secondaryText),
               ),
 
               const SizedBox(height: 12),
@@ -2284,10 +2190,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
               Text(
                 '${results.length} destinasi ditemukan',
 
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: secondaryText,
-                ),
+                style: const TextStyle(fontSize: 11, color: secondaryText),
               ),
             ],
           ),
@@ -2324,10 +2227,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
                       const Text(
                         'Coba kata kunci atau kategori lainnya.',
 
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: secondaryText,
-                        ),
+                        style: TextStyle(fontSize: 11, color: secondaryText),
                       ),
                     ],
                   ),
@@ -2414,10 +2314,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
                             setState(() {});
                           },
 
-                          icon: const Icon(
-                            Icons.close,
-                            size: 18,
-                          ),
+                          icon: const Icon(Icons.close, size: 18),
                         )
                       : null,
 
@@ -2425,32 +2322,24 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
 
                   fillColor: Colors.white,
 
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 13,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
 
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(25),
 
-                    borderSide: const BorderSide(
-                      color: Color(0xFFE5E9F1),
-                    ),
+                    borderSide: const BorderSide(color: Color(0xFFE5E9F1)),
                   ),
 
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(25),
 
-                    borderSide: const BorderSide(
-                      color: Color(0xFFE5E9F1),
-                    ),
+                    borderSide: const BorderSide(color: Color(0xFFE5E9F1)),
                   ),
 
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(25),
 
-                    borderSide: const BorderSide(
-                      color: primaryBlue,
-                    ),
+                    borderSide: const BorderSide(color: primaryBlue),
                   ),
                 ),
               ),
@@ -2476,9 +2365,7 @@ class _PencarianDestinasiPageState extends State<PencarianDestinasiPage> {
               ),
             ),
 
-            Expanded(
-              child: _buildResults(),
-            ),
+            Expanded(child: _buildResults()),
           ],
         ),
       ),

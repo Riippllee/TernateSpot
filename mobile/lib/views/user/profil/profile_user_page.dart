@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../controllers/profile_controller.dart';
-import 'favorit_user_page.dart';
-import 'ulasan_saya_page.dart';
+import '../../../controllers/profile_controller.dart';
+import '../favorit/favorit_user_page.dart';
+import '../ulasan/ulasan_saya_page.dart';
 
 class ProfileUserPage extends StatefulWidget {
   const ProfileUserPage({super.key});

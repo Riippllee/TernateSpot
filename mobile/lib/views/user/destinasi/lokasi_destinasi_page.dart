@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../controllers/destinasi_user_controller.dart';
-import '../../models/destinasi_user_model.dart';
+import '../../../controllers/destinasi_user_controller.dart';
+import '../../../models/destinasi_user_model.dart';
 import 'detail_destinasi_page.dart';
 
 class LokasiDestinasiPage extends StatefulWidget {

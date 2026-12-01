@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../controllers/ulasan_user_controller.dart';
-import '../../models/ulasan_user_model.dart';
+import '../../../controllers/ulasan_user_controller.dart';
+import '../../../models/ulasan_user_model.dart';
 
 class UlasanSayaPage extends StatefulWidget {
   const UlasanSayaPage({super.key});

@@ -5,15 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'splash_page.dart';
 import 'login_page.dart';
-import 'beranda_page.dart';
+import '../user/beranda_page.dart';
 import 'reset_password_page.dart';
-
 import '../../services/profile_service.dart';
 
-//import '../admin/admin_shell.dart';
-
 // ==========================================
-// AUTH WRAPPER
+// AUTH WRAPPER - USER
 // ==========================================
 
 class AuthWrapper extends StatefulWidget {
@@ -44,7 +41,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     // Halaman pertama ketika aplikasi dibuka.
     _destination = _buildSplashPage();
 
-    // Dengarkan perubahan autentikasi Supabase.
+    // Mendengarkan perubahan autentikasi Supabase.
     _authSubscription = _supabase.auth.onAuthStateChange.listen(
       _handleAuthState,
       onError: (Object error, StackTrace stackTrace) {
@@ -59,7 +56,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       },
     );
 
-    // Jika sebelumnya sudah login, periksa sesi dan role.
+    // Memeriksa sesi jika pengguna sebelumnya sudah login.
     if (_supabase.auth.currentSession != null) {
       _isLoading = true;
       unawaited(_initializeAuth());
@@ -74,7 +71,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return SplashPage(onStart: _openLogin);
   }
 
-  // Tombol Mulai Jelajah menuju Login.
+  // Tombol Mulai Jelajah menuju halaman Login.
   void _openLogin() {
     if (!mounted) return;
 
@@ -105,7 +102,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     debugPrint('AUTH EVENT: ${state.event}');
     debugPrint('SESSION ADA: ${state.session != null}');
 
-    // Initial session sudah ditangani initState.
+    // Initial session ditangani melalui initState.
     if (state.event == AuthChangeEvent.initialSession) {
       return;
     }
@@ -123,7 +120,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       return;
     }
 
-    // Jika pengguna logout.
+    // Jika pengguna melakukan logout.
     if (state.event == AuthChangeEvent.signedOut) {
       _resolutionId++;
 
@@ -137,10 +134,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
       return;
     }
 
-    // Pertahankan halaman reset password selama proses reset.
+    // Mempertahankan halaman reset password.
     if (_isPasswordRecovery) return;
 
-    // Jika berhasil login.
+    // Jika pengguna berhasil login.
     if (state.session != null) {
       setState(() {
         _isLoading = true;
@@ -152,14 +149,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
   }
 
   // ========================================
-  // MEMERIKSA PROFIL DAN ROLE
+  // MEMERIKSA PROFIL DAN ROLE USER
   // ========================================
 
   Future<void> _resolveDestination() async {
     final requestId = ++_resolutionId;
 
     try {
-      // Pastikan profil pengguna tersedia.
+      // Memastikan profil pengguna tersedia.
       final profile = await ProfileService().ensureUserProfile();
 
       if (!mounted || requestId != _resolutionId) return;
@@ -173,7 +170,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         return;
       }
 
-      // Periksa status akun.
+      // Memeriksa status akun pengguna.
       if (profile['status'] == false) {
         setState(() {
           _isLoading = false;
@@ -184,23 +181,17 @@ class _AuthWrapperState extends State<AuthWrapper> {
         return;
       }
 
-      // Ambil role dari tabel user Supabase.
+      // Mengambil role pengguna dari Supabase.
       final String role = (profile['role'] ?? '')
           .toString()
           .trim()
           .toLowerCase();
 
-      Widget destination;
-
-      if (role == 'user') {
-        // Pengguna biasa menuju beranda.
-        destination = const BerandaPage();
-      } else if (role == 'admin') {
-        //destination = const AdminShell();
-      } else {
+      // Aplikasi ini difokuskan untuk pengguna biasa.
+      if (role != 'user') {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Role pengguna tidak dikenali: $role';
+          _errorMessage = 'Akun ini tidak memiliki akses ke aplikasi User.';
         });
 
         return;
@@ -208,14 +199,15 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
       if (!mounted || requestId != _resolutionId) return;
 
+      // Mengarahkan pengguna ke Beranda User.
       setState(() {
-       /// _destination = destination;
+        _destination = const BerandaPage();
         _isLoading = false;
         _errorMessage = null;
       });
 
       debugPrint('ROLE USER: $role');
-      debugPrint('Navigasi berhasil ditentukan.');
+      debugPrint('Navigasi ke Beranda User berhasil.');
     } catch (e) {
       debugPrint('Error memuat profil: $e');
 
