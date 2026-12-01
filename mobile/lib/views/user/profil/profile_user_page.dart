@@ -424,16 +424,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         }
         break;
 
-      case 'riwayat':
-        pesan('Fitur riwayat perjalanan belum tersedia.');
-        break;
-
       case 'pengaturan':
         await editProfil();
-        break;
-
-      case 'notifikasi':
-        pesan('Pengaturan notifikasi belum tersedia.');
         break;
 
       case 'tentang':
@@ -960,34 +952,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           const SizedBox(height: 12),
 
           MenuProfilUser(
-            ikon: Icons.explore_outlined,
-            judul: 'Riwayat Kunjungan & Rencana',
-            deskripsi: 'Jadwal jelajah Pulau Ternate',
-            warnaIkon: const Color(0xFFE0E8FF),
-            warnaSimbol: const Color(0xFF4775F5),
-            onTap: () => bukaMenu('riwayat'),
-          ),
-
-          const SizedBox(height: 12),
-
-          MenuProfilUser(
             ikon: Icons.lock_outline,
             judul: 'Pengaturan Akun & Keamanan',
             deskripsi: 'Edit profil dan keamanan akun',
             warnaIkon: const Color(0xFFDCE8FF),
             warnaSimbol: warnaBiru,
             onTap: () => bukaMenu('pengaturan'),
-          ),
-
-          const SizedBox(height: 12),
-
-          MenuProfilUser(
-            ikon: Icons.notifications_active_outlined,
-            judul: 'Notifikasi Wisata',
-            deskripsi: 'Informasi wisata terbaru',
-            warnaIkon: const Color(0xFFCCF7E5),
-            warnaSimbol: const Color(0xFF087D55),
-            onTap: () => bukaMenu('notifikasi'),
           ),
 
           const SizedBox(height: 12),
