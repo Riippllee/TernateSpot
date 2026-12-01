@@ -31,8 +31,11 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
 
   String namaAdmin = 'Admin';
   String roleAdmin = 'Super Administrator';
-  String emailAdmin = 'admin@ternatespot.com';
+  String emailAdmin = '';
   String idAdmin = 'ADM-TERNATE-001';
+
+  String? fotoProfilAdmin;
+  bool isLoadingProfil = true;
 
   void _tampilkanPesan(String pesan) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -242,6 +245,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: emailCtrl,
+                        readOnly: true,
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(
                           fontSize: 14,
@@ -312,32 +316,54 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                             child: SizedBox(
                               height: 46,
                               child: ElevatedButton.icon(
-                                onPressed: () {
-                                  if (namaCtrl.text.trim().isEmpty ||
-                                      emailCtrl.text.trim().isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Nama dan email tidak boleh kosong.',
-                                        ),
-                                        backgroundColor: Color(0xFFDC2626),
-                                      ),
+                                onPressed: () async {
+                                  final namaBaru = namaCtrl.text.trim();
+
+                                  if (namaBaru.isEmpty) {
+                                    _tampilkanPesan(
+                                      'Nama administrator tidak boleh kosong.',
                                     );
                                     return;
                                   }
-                                  setState(() {
-                                    namaAdmin = namaCtrl.text.trim();
-                                    emailAdmin = emailCtrl.text.trim();
-                                  });
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Profil administrator berhasil diperbarui.',
-                                      ),
-                                      backgroundColor: Color(0xFF16A34A),
-                                    ),
-                                  );
+
+                                  try {
+                                    final supabase = Supabase.instance.client;
+                                    final currentUser =
+                                        supabase.auth.currentUser;
+
+                                    if (currentUser == null) {
+                                      throw Exception(
+                                        'Sesi administrator tidak ditemukan.',
+                                      );
+                                    }
+
+                                    await supabase
+                                        .from('user')
+                                        .update({
+                                          'nama': namaBaru,
+                                          'tanggal_perubahan': DateTime.now()
+                                              .toIso8601String(),
+                                        })
+                                        .eq('id_user', currentUser.id);
+
+                                    if (!mounted) return;
+
+                                    Navigator.pop(ctx);
+
+                                    await _loadProfilAdmin();
+
+                                    _tampilkanPesan(
+                                      'Profil administrator berhasil diperbarui.',
+                                    );
+                                  } catch (e) {
+                                    debugPrint('ERROR UPDATE PROFIL: $e');
+
+                                    if (!mounted) return;
+
+                                    _tampilkanPesan(
+                                      'Gagal memperbarui profil administrator.',
+                                    );
+                                  }
                                 },
                                 icon: const Icon(
                                   Icons.check_circle_outline_rounded,
@@ -553,6 +579,54 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
   void initState() {
     super.initState();
     _loadStatistikProfil();
+    _loadProfilAdmin();
+  }
+
+  Future<void> _loadProfilAdmin() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final currentUser = supabase.auth.currentUser;
+
+      if (currentUser == null) return;
+
+      final response = await supabase
+          .from('user')
+          .select('id_user, nama, email, foto_profil, role')
+          .eq('id_user', currentUser.id)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (response == null) {
+        _tampilkanPesan('Data profil administrator tidak ditemukan.');
+        return;
+      }
+
+      setState(() {
+        namaAdmin = response['nama'] ?? 'Admin';
+
+        // Email Auth menjadi sumber utama.
+        emailAdmin = currentUser.email ?? response['email'] ?? '';
+
+        fotoProfilAdmin = response['foto_profil'];
+
+        final role = response['role']?.toString() ?? 'admin';
+
+        roleAdmin = role == 'admin' ? 'Super Administrator' : role;
+
+        isLoadingProfil = false;
+      });
+    } catch (e) {
+      debugPrint('ERROR LOAD PROFIL ADMIN: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingProfil = false;
+      });
+
+      _tampilkanPesan('Gagal memuat profil administrator.');
+    }
   }
 
   Future<void> _loadStatistikProfil() async {
@@ -638,14 +712,18 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: '2FA Aktif',
                           badgeBg: const Color(0xFFECFDF3),
                           badgeColor: const Color(0xFF067647),
-                          onTap: () {
-                            Navigator.push(
+                          onTap: () async {
+                            await Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (_) =>
                                     const KeamananPasswordAdminPage(),
                               ),
                             );
+
+                            if (!mounted) return;
+
+                            await _loadProfilAdmin();
                           },
                         ),
                         const Divider(
@@ -688,7 +766,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: 'v1.0.0',
                           badgeBg: const Color(0xFFF2F4F7),
                           badgeColor: warnaTeksAbu,
-                          onTap: () => _tampilkanTentang(context)
+                          onTap: () => _tampilkanTentang(context),
                         ),
                       ],
                     ),
@@ -855,10 +933,29 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                                 shape: BoxShape.circle,
                                 color: Color(0xFFEFF4FF),
                               ),
-                              child: const Icon(
-                                Icons.person_rounded,
-                                color: warnaBiruUtama,
-                                size: 32,
+                              child: ClipOval(
+                                child:
+                                    fotoProfilAdmin != null &&
+                                        fotoProfilAdmin!.isNotEmpty
+                                    ? Image.network(
+                                        fotoProfilAdmin!,
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons.person_rounded,
+                                                color: warnaBiruUtama,
+                                                size: 32,
+                                              );
+                                            },
+                                      )
+                                    : const Icon(
+                                        Icons.person_rounded,
+                                        color: warnaBiruUtama,
+                                        size: 32,
+                                      ),
                               ),
                             ),
                           ),

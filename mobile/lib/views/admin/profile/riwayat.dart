@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:ternatespot/views/admin/profile/keamanan_password.dart';
-import 'package:ternatespot/views/auth/login_page.dart';
-import 'package:ternatespot/services/destinasi_service.dart';
 
 class RiwayatAktivitasAdminPage extends StatefulWidget {
   const RiwayatAktivitasAdminPage({super.key});

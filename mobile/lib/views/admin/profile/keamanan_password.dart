@@ -16,49 +16,179 @@ class _KeamananPasswordAdminPageState extends State<KeamananPasswordAdminPage> {
   final _newCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
 
+  // Controller ubah email.
+  final _emailCtrl = TextEditingController();
+  final _emailPasswordCtrl = TextEditingController();
+
+  String? _currentEmail;
+
+  bool _hideEmailPassword = true;
+  bool _isUpdatingEmail = false;
+
   bool _hideOld = true;
   bool _hideNew = true;
   bool _hideConfirm = true;
-  bool _is2fa = true;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final user = Supabase.instance.client.auth.currentUser;
+    _currentEmail = user?.email;
+  }
 
   @override
   void dispose() {
     _oldCtrl.dispose();
     _newCtrl.dispose();
     _confirmCtrl.dispose();
+    _emailCtrl.dispose();
+    _emailPasswordCtrl.dispose();
+
     super.dispose();
   }
 
-  void _simpan() {
-    if (_oldCtrl.text.isEmpty ||
-        _newCtrl.text.isEmpty ||
-        _confirmCtrl.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Harap isi semua kolom password.'),
-          backgroundColor: Color(0xFFDC2626),
-        ),
-      );
-      return;
-    }
-    if (_newCtrl.text != _confirmCtrl.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Konfirmasi password baru tidak cocok.'),
-          backgroundColor: Color(0xFFDC2626),
-        ),
-      );
-      return;
-    }
-    _oldCtrl.clear();
-    _newCtrl.clear();
-    _confirmCtrl.clear();
+  void _tampilkanPesan(String pesan) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Password administrator berhasil diperbarui.'),
-        backgroundColor: Color(0xFF16A34A),
-      ),
+      SnackBar(content: Text(pesan), behavior: SnackBarBehavior.floating),
     );
+  }
+
+  Future<void> _simpan() async {
+    if (_isSaving) return;
+
+    final passwordLama = _oldCtrl.text.trim();
+    final passwordBaru = _newCtrl.text;
+    final konfirmasi = _confirmCtrl.text;
+
+    if (passwordLama.isEmpty || passwordBaru.isEmpty || konfirmasi.isEmpty) {
+      _tampilkanPesan('Harap isi semua kolom password.');
+      return;
+    }
+
+    if (passwordBaru.length < 8) {
+      _tampilkanPesan('Password baru minimal 8 karakter.');
+      return;
+    }
+
+    if (passwordBaru != konfirmasi) {
+      _tampilkanPesan('Konfirmasi password baru tidak cocok.');
+      return;
+    }
+
+    if (passwordLama == passwordBaru) {
+      _tampilkanPesan('Password baru harus berbeda dari password lama.');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+
+      if (user == null || user.email == null) {
+        throw Exception('Sesi administrator tidak ditemukan.');
+      }
+
+      // 1. Verifikasi password lama.
+      await supabase.auth.signInWithPassword(
+        email: user.email!,
+        password: passwordLama,
+      );
+
+      // 2. Perbarui password di Supabase Auth.
+      await supabase.auth.updateUser(UserAttributes(password: passwordBaru));
+
+      if (!mounted) return;
+
+      _oldCtrl.clear();
+      _newCtrl.clear();
+      _confirmCtrl.clear();
+
+      _tampilkanPesan('Password administrator berhasil diperbarui.');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesan('Gagal memperbarui password: ${e.message}');
+    } catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesan('Terjadi kesalahan saat memperbarui password.');
+
+      debugPrint('ERROR UPDATE PASSWORD: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  Future<void> _ubahEmail() async {
+    if (_isUpdatingEmail) return;
+
+    final emailBaru = _emailCtrl.text.trim();
+    final password = _emailPasswordCtrl.text;
+
+    if (emailBaru.isEmpty || password.isEmpty) {
+      _tampilkanPesan('Email baru dan password wajib diisi.');
+      return;
+    }
+
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+    if (!emailRegex.hasMatch(emailBaru)) {
+      _tampilkanPesan('Format email tidak valid.');
+      return;
+    }
+
+    if (emailBaru.toLowerCase() == (_currentEmail ?? '').toLowerCase()) {
+      _tampilkanPesan('Email baru sama dengan email saat ini.');
+      return;
+    }
+
+    setState(() => _isUpdatingEmail = true);
+
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+
+      if (user == null || user.email == null) {
+        throw Exception('Sesi administrator tidak ditemukan.');
+      }
+
+      // Verifikasi password akun.
+      await supabase.auth.signInWithPassword(
+        email: user.email!,
+        password: password,
+      );
+
+      // Meminta Supabase mengubah email.
+      await supabase.auth.updateUser(UserAttributes(email: emailBaru));
+
+      if (!mounted) return;
+
+      _emailPasswordCtrl.clear();
+
+      _tampilkanPesan(
+        'Permintaan perubahan email berhasil. '
+        'Silakan periksa email untuk melakukan konfirmasi.',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesan('Gagal mengubah email: ${e.message}');
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint('ERROR UPDATE EMAIL: $e');
+      _tampilkanPesan('Terjadi kesalahan saat mengubah email.');
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingEmail = false);
+      }
+    }
   }
 
   @override
@@ -144,91 +274,222 @@ class _KeamananPasswordAdminPageState extends State<KeamananPasswordAdminPage> {
                         ),
                       ],
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: _is2fa
-                                ? const Color(0xFFDCFCE7)
-                                : const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            _is2fa
-                                ? Icons.verified_user_rounded
-                                : Icons.gpp_maybe_rounded,
-                            color: _is2fa
-                                ? const Color(0xFF16A34A)
-                                : const Color(0xFFD97706),
-                            size: 26,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Autentikasi 2FA',
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _is2fa
-                                          ? const Color(0xFFDCFCE7)
-                                          : const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      _is2fa ? 'Aktif' : 'Nonaktif',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: _is2fa
-                                            ? const Color(0xFF16A34A)
-                                            : const Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              const Text(
-                                'Kode OTP dikirim ke email admin saat login baru.',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: _is2fa,
-                          activeThumbColor: Colors.white,
-                          activeTrackColor: const Color(0xFF2563EB),
-                          onChanged: (v) => setState(() => _is2fa = v),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 22),
+
+            const SizedBox(height: 22),
+
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 22),
+              child: Text(
+                'UBAH EMAIL ADMINISTRATOR',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Email Saat Ini',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.email_outlined,
+                            color: Color(0xFF64748B),
+                            size: 19,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _currentEmail ?? 'Email tidak tersedia',
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    TextField(
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      style: const TextStyle(fontSize: 13.5),
+                      decoration: InputDecoration(
+                        labelText: 'Email Baru',
+                        labelStyle: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.email_outlined,
+                          size: 19,
+                          color: Color(0xFF64748B),
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF2563EB),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    TextField(
+                      controller: _emailPasswordCtrl,
+                      obscureText: _hideEmailPassword,
+                      style: const TextStyle(fontSize: 13.5),
+                      decoration: InputDecoration(
+                        labelText: 'Password Saat Ini',
+                        labelStyle: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 19,
+                          color: Color(0xFF64748B),
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _hideEmailPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 19,
+                            color: const Color(0xFF64748B),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _hideEmailPassword = !_hideEmailPassword;
+                            });
+                          },
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF2563EB),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    const Text(
+                      'Email baru harus dikonfirmasi melalui email verifikasi '
+                      'yang dikirim oleh Supabase.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: _isUpdatingEmail ? null : _ubahEmail,
+                        icon: const Icon(Icons.mark_email_read_outlined),
+                        label: Text(
+                          _isUpdatingEmail ? 'Memproses...' : 'Perbarui Email',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 22),
               child: Text(
@@ -305,11 +566,11 @@ class _KeamananPasswordAdminPageState extends State<KeamananPasswordAdminPage> {
                       width: double.infinity,
                       height: 46,
                       child: ElevatedButton.icon(
-                        onPressed: _simpan,
+                        onPressed: _isSaving ? null : _simpan,
                         icon: const Icon(Icons.lock_reset_rounded, size: 20),
-                        label: const Text(
-                          'Perbarui Password',
-                          style: TextStyle(
+                        label: Text(
+                          _isSaving ? 'Memproses...' : 'Perbarui Password',
+                          style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
                           ),
