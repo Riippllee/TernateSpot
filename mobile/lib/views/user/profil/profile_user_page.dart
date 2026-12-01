@@ -1,8 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../controllers/profile_controller.dart';
-import '../favorit/favorit_user_page.dart';
 import '../ulasan/ulasan_saya_page.dart';
 
 class ProfileUserPage extends StatefulWidget {
@@ -13,16 +13,8 @@ class ProfileUserPage extends StatefulWidget {
 }
 
 class _ProfileUserPageState extends State<ProfileUserPage> {
-  // =========================================================
-  // CONTROLLER
-  // =========================================================
-
   final ProfileController _controller = ProfileController();
   final ImagePicker _imagePicker = ImagePicker();
-
-  // =========================================================
-  // STATE PROFILE
-  // =========================================================
 
   String nama = 'Pengguna';
   String email = '-';
@@ -33,7 +25,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   bool _isLoading = true;
   bool _isProcessing = false;
 
-  // Statistik pengguna
   int jumlahDestinasi = 0;
   int jumlahFavorit = 0;
   int jumlahUlasan = 0;
@@ -41,21 +32,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   bool _isLoadingStatistik = true;
   bool _statistikGagal = false;
 
-  // Profil berada di index 3
   int menuAktif = 3;
-
-  // =========================================================
-  // WARNA TERNATESPOT
-  // =========================================================
 
   static const Color warnaBiru = Color(0xFF0875F9);
   static const Color warnaLatar = Color(0xFFF5F7FC);
   static const Color warnaTeks = Color(0xFF202B3C);
   static const Color warnaAbu = Color(0xFF8A94A6);
-
-  // =========================================================
-  // INIT STATE
-  // =========================================================
 
   @override
   void initState() {
@@ -63,9 +45,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     loadProfile();
   }
 
-  // =========================================================
+  // ==========================================
   // LOAD PROFILE
-  // =========================================================
+  // ==========================================
 
   Future<void> loadProfile() async {
     if (!mounted) return;
@@ -133,9 +115,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
-  // LOAD STATISTIK PENGGUNA
-  // =========================================================
+  // ==========================================
+  // LOAD STATISTIK
+  // ==========================================
 
   Future<void> loadStatistik() async {
     if (!mounted) return;
@@ -179,9 +161,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
-  // FORMAT NILAI STATISTIK
-  // =========================================================
+  // ==========================================
+  // FORMAT STATISTIK
+  // ==========================================
 
   String nilaiStatistik(int jumlah) {
     if (_isLoadingStatistik) {
@@ -195,9 +177,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     return jumlah.toString();
   }
 
-  // =========================================================
+  // ==========================================
   // PARSE STATUS
-  // =========================================================
+  // ==========================================
 
   bool _parseStatus(dynamic value) {
     if (value is bool) return value;
@@ -205,12 +187,15 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
     final text = value?.toString().toLowerCase().trim();
 
-    return text == 'true' || text == '1' || text == 'aktif' || text == 'active';
+    return text == 'true' ||
+        text == '1' ||
+        text == 'aktif' ||
+        text == 'active';
   }
 
-  // =========================================================
+  // ==========================================
   // FOTO PROFIL
-  // =========================================================
+  // ==========================================
 
   Future<void> pilihFotoProfil() async {
     try {
@@ -251,9 +236,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
+  // ==========================================
   // EDIT PROFIL
-  // =========================================================
+  // ==========================================
 
   Future<void> editProfil() async {
     final namaController = TextEditingController(text: nama);
@@ -347,9 +332,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
+  // ==========================================
   // SNACKBAR
-  // =========================================================
+  // ==========================================
 
   void pesan(String message) {
     if (!mounted) return;
@@ -365,9 +350,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       );
   }
 
-  // =========================================================
+  // ==========================================
   // DIALOG STATISTIK
-  // =========================================================
+  // ==========================================
 
   Future<void> bukaDialogStatistik({
     required String judul,
@@ -394,29 +379,23 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
   }
 
-  // =========================================================
+  // ==========================================
   // MENU AKUN
-  // =========================================================
+  // ==========================================
 
   Future<void> bukaMenu(String menu) async {
     switch (menu) {
       case 'favorit':
-        await Navigator.push<void>(
-          context,
-          MaterialPageRoute<void>(
-            builder: (context) => const FavoritUserPage(),
-          ),
-        );
-
-        if (mounted) {
-          await loadStatistik();
-        }
+        // Kembali ke BerandaPage dan membuka tab Favorit.
+        Navigator.of(context).pop<int>(2);
         break;
 
       case 'ulasan':
         await Navigator.push<void>(
           context,
-          MaterialPageRoute<void>(builder: (context) => const UlasanSayaPage()),
+          MaterialPageRoute<void>(
+            builder: (context) => const UlasanSayaPage(),
+          ),
         );
 
         if (mounted) {
@@ -434,9 +413,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
+  // ==========================================
   // TENTANG APLIKASI
-  // =========================================================
+  // ==========================================
 
   Future<void> bukaTentang() async {
     if (!mounted) return;
@@ -464,9 +443,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
   }
 
-  // =========================================================
+  // ==========================================
   // LOGOUT
-  // =========================================================
+  // ==========================================
 
   Future<void> konfirmasiLogout() async {
     if (_isProcessing) return;
@@ -526,18 +505,14 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
+  // ==========================================
   // NAVIGASI BOTTOM
-  // =========================================================
-  //
+  // ==========================================
+
   // 0 = Beranda
   // 1 = Lokasi
   // 2 = Favorit
   // 3 = Profil
-  //
-  // Profil mengembalikan index ke BerandaPage.
-  //
-  // =========================================================
 
   void navigasiBottom(int index) {
     if (index == 3) {
@@ -551,9 +526,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  // =========================================================
+  // ==========================================
   // IMAGE PROVIDER
-  // =========================================================
+  // ==========================================
 
   ImageProvider? get _profileImage {
     final foto = fotoProfil?.trim();
@@ -569,9 +544,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     return null;
   }
 
-  // =========================================================
+  // ==========================================
   // BUILD
-  // =========================================================
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
@@ -597,9 +572,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
   }
 
-  // =========================================================
+  // ==========================================
   // HEADER PROFILE
-  // =========================================================
+  // ==========================================
 
   Widget _buildHeader() {
     return Container(
@@ -614,8 +589,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       ),
       child: Column(
         children: [
-          // STATUS DAN EDIT
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -661,7 +634,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                   onTap: _isProcessing ? null : editProfil,
                   child: const Padding(
                     padding: EdgeInsets.all(12),
-                    child: Icon(Icons.edit, color: Colors.white, size: 22),
+                    child: Icon(
+                      Icons.edit,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                 ),
               ),
@@ -699,7 +676,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                               );
                             },
                           )
-                        : const Icon(Icons.person, size: 48, color: warnaAbu),
+                        : const Icon(
+                            Icons.person,
+                            size: 48,
+                            color: warnaAbu,
+                          ),
                   ),
                 ),
                 Positioned(
@@ -752,7 +733,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           // ROLE
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 7,
+            ),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(20),
@@ -775,7 +759,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           Text(
             email,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
           ),
 
           const SizedBox(height: 8),
@@ -783,23 +770,29 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           const Text(
             'Ketuk foto untuk mengganti foto profil',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white70, fontSize: 10),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 10,
+            ),
           ),
         ],
       ),
     );
   }
 
-  // =========================================================
-  // STATISTICS
-  // =========================================================
+  // ==========================================
+  // STATISTIK
+  // ==========================================
 
   Widget _buildStatistics() {
     return Transform.translate(
       offset: const Offset(0, -18),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 18),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+        padding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 10,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(17),
@@ -813,8 +806,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         ),
         child: Row(
           children: [
-            // DESTINASI
-
             Expanded(
               child: _buildStatisticItem(
                 icon: Icons.public,
@@ -832,9 +823,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ),
             ),
 
-            Container(width: 1, height: 38, color: const Color(0xFFE2E6EE)),
+            Container(
+              width: 1,
+              height: 38,
+              color: const Color(0xFFE2E6EE),
+            ),
 
-            // FAVORIT
             Expanded(
               child: _buildStatisticItem(
                 icon: Icons.favorite,
@@ -847,9 +841,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ),
             ),
 
-            Container(width: 1, height: 38, color: const Color(0xFFE2E6EE)),
+            Container(
+              width: 1,
+              height: 38,
+              color: const Color(0xFFE2E6EE),
+            ),
 
-            // ULASAN
             Expanded(
               child: _buildStatisticItem(
                 icon: Icons.rate_review,
@@ -867,9 +864,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
   }
 
-  // =========================================================
+  // ==========================================
   // ITEM STATISTIK
-  // =========================================================
+  // ==========================================
 
   Widget _buildStatisticItem({
     required IconData icon,
@@ -882,7 +879,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 5),
+        padding: const EdgeInsets.symmetric(
+          vertical: 4,
+          horizontal: 5,
+        ),
         child: Column(
           children: [
             Row(
@@ -901,16 +901,22 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(label, style: const TextStyle(color: warnaAbu, fontSize: 11)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: warnaAbu,
+                fontSize: 11,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // =========================================================
+  // ==========================================
   // MENU AKUN
-  // =========================================================
+  // ==========================================
 
   Widget _buildMenuSection() {
     return Padding(
@@ -929,6 +935,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           const SizedBox(height: 16),
 
+          // DESTINASI FAVORIT
           MenuProfilUser(
             ikon: Icons.favorite,
             judul: 'Destinasi Favorit',
@@ -940,6 +947,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           const SizedBox(height: 12),
 
+          // ULASAN SAYA
           MenuProfilUser(
             ikon: Icons.star,
             judul: 'Ulasan Saya',
@@ -951,6 +959,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           const SizedBox(height: 12),
 
+          // PENGATURAN AKUN
           MenuProfilUser(
             ikon: Icons.lock_outline,
             judul: 'Pengaturan Akun & Keamanan',
@@ -962,6 +971,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           const SizedBox(height: 12),
 
+          // TENTANG APLIKASI
           MenuProfilUser(
             ikon: Icons.info_outline,
             judul: 'Tentang Aplikasi TernateSpot',
@@ -973,6 +983,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           const SizedBox(height: 12),
 
+          // LOGOUT
           MenuProfilUser(
             ikon: Icons.logout,
             judul: 'Keluar dari Akun',
@@ -986,9 +997,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
   }
 
-  // =========================================================
+  // ==========================================
   // BOTTOM NAVIGATION
-  // =========================================================
+  // ==========================================
 
   Widget _buildBottomNavigation() {
     return BottomNavigationBar(
@@ -1026,9 +1037,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   }
 }
 
-// =============================================================
+// ==========================================
 // WIDGET MENU PROFILE
-// =============================================================
+// ==========================================
 
 class MenuProfilUser extends StatelessWidget {
   final IconData ikon;
@@ -1058,7 +1069,10 @@ class MenuProfilUser extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 16,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             color: Colors.white,
@@ -1079,7 +1093,11 @@ class MenuProfilUser extends StatelessWidget {
                   color: warnaIkon,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(ikon, color: warnaSimbol, size: 29),
+                child: Icon(
+                  ikon,
+                  color: warnaSimbol,
+                  size: 29,
+                ),
               ),
 
               const SizedBox(width: 18),
