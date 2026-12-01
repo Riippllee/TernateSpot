@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/review_admin_controller.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key});
 
@@ -11,6 +13,8 @@ class ReviewPage extends StatefulWidget {
 
 class _ReviewPageState extends State<ReviewPage> {
   final ReviewAdminController _controller = ReviewAdminController();
+  String? _adminFotoProfil;
+  String _adminInitials = 'A';
 
   String _formatTanggal(String? tanggal) {
     if (tanggal == null || tanggal.isEmpty) {
@@ -34,6 +38,41 @@ class _ReviewPageState extends State<ReviewPage> {
 
     _controller.addListener(_onReviewChanged);
     _controller.loadUlasan();
+
+    _loadAdminProfile();
+  }
+
+  Future<void> _loadAdminProfile() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final currentUser = supabase.auth.currentUser;
+
+      if (currentUser == null) return;
+
+      final response = await supabase
+          .from('user')
+          .select('nama, foto_profil')
+          .eq('id_user', currentUser.id)
+          .maybeSingle();
+
+      if (!mounted || response == null) return;
+
+      final nama = response['nama']?.toString() ?? 'Admin';
+
+      setState(() {
+        _adminFotoProfil = response['foto_profil']?.toString();
+
+        _adminInitials = nama
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((e) => e.isNotEmpty)
+            .take(2)
+            .map((e) => e[0].toUpperCase())
+            .join();
+      });
+    } catch (e) {
+      debugPrint('Gagal membaca profil Admin: $e');
+    }
   }
 
   void _onReviewChanged() {
@@ -54,6 +93,7 @@ class _ReviewPageState extends State<ReviewPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FB),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 16,
@@ -106,14 +146,6 @@ class _ReviewPageState extends State<ReviewPage> {
           Stack(
             alignment: Alignment.center,
             children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Color(0xFF2C3A4B),
-                  size: 24,
-                ),
-                onPressed: () {},
-              ),
               Positioned(
                 top: 14,
                 right: 14,
@@ -128,11 +160,27 @@ class _ReviewPageState extends State<ReviewPage> {
               ),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 16, left: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 16, left: 4),
             child: CircleAvatar(
               radius: 16,
-              backgroundImage: NetworkImage('https://i.pravatar.cc/100?img=5'),
+              backgroundColor: const Color(0xFFDCE8FF),
+              backgroundImage:
+                  (_adminFotoProfil != null &&
+                      _adminFotoProfil!.trim().isNotEmpty)
+                  ? NetworkImage(_adminFotoProfil!)
+                  : null,
+              child:
+                  (_adminFotoProfil == null || _adminFotoProfil!.trim().isEmpty)
+                  ? Text(
+                      _adminInitials,
+                      style: const TextStyle(
+                        color: Color(0xFF1D61E7),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                  : null,
             ),
           ),
         ],

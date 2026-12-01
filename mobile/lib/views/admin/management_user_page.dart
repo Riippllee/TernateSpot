@@ -1,6 +1,7 @@
-
 import '../../controllers/user_management_controller.dart';
 import '../../models/user_model.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:flutter/material.dart';
 
@@ -19,6 +20,8 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
 
   // Filter yang sedang dipilih.
   String selectedFilter = 'Semua';
+  String? _adminFotoProfil;
+  String _adminInitials = 'A';
 
   // Daftar pengguna dari backend.
   List<Map<String, dynamic>> users = [];
@@ -31,6 +34,40 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   void initState() {
     super.initState();
     _loadUsers();
+    _loadAdminProfile();
+  }
+
+  Future<void> _loadAdminProfile() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final currentUser = supabase.auth.currentUser;
+
+      if (currentUser == null) return;
+
+      final response = await supabase
+          .from('user')
+          .select('nama, foto_profil')
+          .eq('id_user', currentUser.id)
+          .maybeSingle();
+
+      if (!mounted || response == null) return;
+
+      final nama = response['nama']?.toString() ?? 'Admin';
+
+      setState(() {
+        _adminFotoProfil = response['foto_profil']?.toString();
+
+        _adminInitials = nama
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part[0].toUpperCase())
+            .join();
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat profil Admin: $e');
+    }
   }
 
   // Menghitung total seluruh pengguna.
@@ -71,6 +108,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             'id_user': user.idUser,
             'name': name,
             'email': user.email,
+            'photo': user.fotoProfil,
             'role': user.role,
             'active': user.status,
             'date': _formatDate(user.tanggalDaftar),
@@ -153,9 +191,9 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menghapus pengguna: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menghapus pengguna: $e')));
     }
   }
 
@@ -212,17 +250,13 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             color: Color(0xFF1E3048),
           ),
         ),
-        actions: const [
+        actions: [
           Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
+            padding: const EdgeInsets.only(right: 16),
+            child: _buildProfileAvatar(
+              photoUrl: _adminFotoProfil,
+              initials: _adminInitials,
               radius: 15,
-              backgroundColor: Color(0xFFDCE5F2),
-              child: Icon(
-                Icons.person,
-                size: 19,
-                color: Color(0xFF405879),
-              ),
             ),
           ),
         ],
@@ -269,10 +303,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                 height: 40,
                 child: ElevatedButton.icon(
                   onPressed: addUser,
-                  icon: const Icon(
-                    Icons.person_add_alt_1,
-                    size: 16,
-                  ),
+                  icon: const Icon(Icons.person_add_alt_1, size: 16),
                   label: const Text(
                     '+ Tambah',
                     style: TextStyle(
@@ -353,10 +384,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
               style: const TextStyle(fontSize: 12),
               decoration: const InputDecoration(
                 hintText: 'Cari nama atau email...',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFFA0A7B4),
-                ),
+                hintStyle: TextStyle(fontSize: 12, color: Color(0xFFA0A7B4)),
                 prefixIcon: Icon(
                   Icons.search,
                   size: 20,
@@ -448,10 +476,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
               ),
               Text(
                 '${filteredUsers.length} pengguna',
-                style: const TextStyle(
-                  color: Color(0xFF8993A3),
-                  fontSize: 10,
-                ),
+                style: const TextStyle(color: Color(0xFF8993A3), fontSize: 10),
               ),
             ],
           ),
@@ -463,9 +488,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             const Padding(
               padding: EdgeInsets.all(30),
               child: Center(
-                child: CircularProgressIndicator(
-                  color: Color(0xFF294DB7),
-                ),
+                child: CircularProgressIndicator(color: Color(0xFF294DB7)),
               ),
             )
           else if (loadError != null)
@@ -532,10 +555,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                   Text(
                     'Coba kata pencarian atau filter lainnya.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFF8993A3),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: Color(0xFF8993A3), fontSize: 11),
                   ),
                 ],
               ),
@@ -634,6 +654,45 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
     );
   }
 
+  Widget _buildProfileAvatar({
+    required String? photoUrl,
+    required String initials,
+    double radius = 21,
+  }) {
+    final url = photoUrl?.trim() ?? '';
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: const Color(0xFFDCE8FF),
+      child: url.isNotEmpty
+          ? ClipOval(
+              child: Image.network(
+                url,
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                errorBuilder: (_, error, stackTrace) {
+                  return Center(
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Color(0xFF31538F),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            )
+          : Text(
+              initials,
+              style: const TextStyle(
+                color: Color(0xFF31538F),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+    );
+  }
   // ======================================================
   // KARTU PENGGUNA
   // ======================================================
@@ -664,17 +723,10 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             child: Row(
               children: [
                 // Avatar inisial pengguna.
-                CircleAvatar(
+                _buildProfileAvatar(
+                  photoUrl: user['photo'] as String?,
+                  initials: user['initials'] as String,
                   radius: 21,
-                  backgroundColor: user['color'] as Color,
-                  child: Text(
-                    user['initials'] as String,
-                    style: const TextStyle(
-                      color: Color(0xFF31538F),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                 ),
                 const SizedBox(width: 10),
 
@@ -867,17 +919,17 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
 
   // Warna latar badge role.
   Color roleBg(String role) => switch (role) {
-        'Administrator' => const Color(0xFFBBC7FF),
-        'Editor' => const Color(0xFFD5E6FF),
-        _ => const Color(0xFFE8EDF6),
-      };
+    'Administrator' => const Color(0xFFBBC7FF),
+    'Editor' => const Color(0xFFD5E6FF),
+    _ => const Color(0xFFE8EDF6),
+  };
 
   // Warna tulisan badge role.
   Color roleFg(String role) => switch (role) {
-        'Administrator' => const Color(0xFF1E347B),
-        'Editor' => const Color(0xFF1B63B8),
-        _ => const Color(0xFF697386),
-      };
+    'Administrator' => const Color(0xFF1E347B),
+    'Editor' => const Color(0xFF1B63B8),
+    _ => const Color(0xFF697386),
+  };
 
   // ======================================================
   // FILTER PENGGUNA
@@ -889,9 +941,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(22),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -916,10 +966,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(option),
                   trailing: selectedFilter == option
-                      ? const Icon(
-                          Icons.check_circle,
-                          color: Color(0xFF075BC9),
-                        )
+                      ? const Icon(Icons.check_circle, color: Color(0xFF075BC9))
                       : null,
                   onTap: () {
                     setState(() => selectedFilter = option);
@@ -1035,10 +1082,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
 
                           const SizedBox(height: 20),
 
-                          const Divider(
-                            color: Color(0xFFEEF0F5),
-                            height: 1,
-                          ),
+                          const Divider(color: Color(0xFFEEF0F5), height: 1),
 
                           const SizedBox(height: 20),
 
@@ -1131,30 +1175,31 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                           TextFormField(
                             controller: passwordController,
                             obscureText: !passwordVisible,
-                            decoration: _addUserInputDecoration(
-                              hint: 'Masukkan password',
-                              icon: Icons.lock_outline_rounded,
-                            ).copyWith(
-                              suffixIcon: IconButton(
-                                onPressed: () {
-                                  setDialogState(() {
-                                    passwordVisible = !passwordVisible;
-                                  });
-                                },
-                                icon: Icon(
-                                  passwordVisible
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  color: const Color(0xFF8993A3),
-                                  size: 19,
+                            decoration:
+                                _addUserInputDecoration(
+                                  hint: 'Masukkan password',
+                                  icon: Icons.lock_outline_rounded,
+                                ).copyWith(
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        passwordVisible = !passwordVisible;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      passwordVisible
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: const Color(0xFF8993A3),
+                                      size: 19,
+                                    ),
+                                  ),
+                                  helperText: 'Minimal 8 karakter.',
+                                  helperStyle: const TextStyle(
+                                    fontSize: 10,
+                                    color: Color(0xFF8993A3),
+                                  ),
                                 ),
-                              ),
-                              helperText: 'Minimal 8 karakter.',
-                              helperStyle: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF8993A3),
-                              ),
-                            ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
                                 return 'Password wajib diisi.';
@@ -1257,21 +1302,23 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
                                   onPressed: isSaving
                                       ? null
                                       : () async {
-                                          if (!formKey.currentState!.validate()) {
+                                          if (!formKey.currentState!
+                                              .validate()) {
                                             return;
                                           }
 
-                                          FocusScope.of(dialogContext).unfocus();
+                                          FocusScope.of(dialogContext)
+                                              .unfocus();
 
                                           setDialogState(() {
                                             isSaving = true;
                                             formError = null;
                                           });
 
-                                          final name =
-                                              nameController.text.trim();
-                                          final email =
-                                              emailController.text.trim();
+                                          final name = nameController.text
+                                              .trim();
+                                          final email = emailController.text
+                                              .trim();
                                           final password =
                                               passwordController.text;
 
@@ -1293,8 +1340,9 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
 
                                             if (!mounted) return;
 
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
                                                 content: Text(
                                                   'Pengguna berhasil ditambahkan.',
@@ -1393,39 +1441,22 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        fontSize: 12,
-        color: Color(0xFFA0A8B6),
-      ),
-      prefixIcon: Icon(
-        icon,
-        color: const Color(0xFF8490A4),
-        size: 19,
-      ),
+      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFA0A8B6)),
+      prefixIcon: Icon(icon, color: const Color(0xFF8490A4), size: 19),
       filled: true,
       fillColor: const Color(0xFFF8F9FC),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 15,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFFE5E9F1),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE5E9F1)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFFE5E9F1),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE5E9F1)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFF294DB7),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF294DB7), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -1433,10 +1464,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Colors.red,
-          width: 1.3,
-        ),
+        borderSide: const BorderSide(color: Colors.red, width: 1.3),
       ),
     );
   }
@@ -1451,9 +1479,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(22),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -1464,25 +1490,17 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             children: [
               const Text(
                 'Detail Pengguna',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
 
               // Avatar, nama, dan email pengguna.
               Row(
                 children: [
-                  CircleAvatar(
+                  _buildProfileAvatar(
+                    photoUrl: user['photo'] as String?,
+                    initials: user['initials'] as String,
                     radius: 20,
-                    backgroundColor: user['color'] as Color,
-                    child: Text(
-                      user['initials'] as String,
-                      style: const TextStyle(
-                        color: Color(0xFF31538F),
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1512,14 +1530,8 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
               const Divider(height: 28),
 
               detailRow('Peran', user['role'] as String),
-              detailRow(
-                'Status',
-                user['active'] ? 'Aktif' : 'Nonaktif',
-              ),
-              detailRow(
-                'Tanggal bergabung',
-                user['date']?.toString() ?? '-',
-              ),
+              detailRow('Status', user['active'] ? 'Aktif' : 'Nonaktif'),
+              detailRow('Tanggal bergabung', user['date']?.toString() ?? '-'),
               detailRow(
                 'Terakhir diperbarui',
                 user['updatedAt']?.toString() ?? '-',
@@ -1540,10 +1552,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF747D8D),
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Color(0xFF747D8D), fontSize: 13),
             ),
           ),
           Text(
@@ -1568,13 +1577,9 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('Hapus pengguna?'),
-        content: Text(
-          'Kamu yakin ingin menghapus ${user['name']}?',
-        ),
+        content: Text('Kamu yakin ingin menghapus ${user['name']}?'),
         actions: [
           TextButton(
             onPressed: () {
@@ -1586,10 +1591,7 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
             onPressed: () {
               Navigator.of(dialogContext).pop(true);
             },
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Hapus', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
