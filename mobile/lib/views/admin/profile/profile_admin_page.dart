@@ -709,9 +709,6 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           iconBg: const Color(0xFFEFF4FF),
                           title: 'Keamanan & Password',
                           subtitle: 'Proteksi akun & autentikasi',
-                          badgeText: '2FA Aktif',
-                          badgeBg: const Color(0xFFECFDF3),
-                          badgeColor: const Color(0xFF067647),
                           onTap: () async {
                             await Navigator.push(
                               context,
