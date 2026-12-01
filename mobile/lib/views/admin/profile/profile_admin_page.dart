@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:ternatespot/views/admin/profile/keamanan_password.dart';
+import 'package:ternatespot/views/admin/profile/riwayat.dart';
 import 'package:ternatespot/views/auth/login_page.dart';
 import 'package:ternatespot/services/destinasi_service.dart';
 
@@ -39,6 +41,461 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _editProfil() {
+    final namaCtrl = TextEditingController(text: namaAdmin);
+    final emailCtrl = TextEditingController(text: emailAdmin);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom,
+          ),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 12, 16, 20),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFF084298),
+                        warnaBiruGelap,
+                        warnaBiruUtama,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.manage_accounts_rounded,
+                              color: Colors.white,
+                              size: 25,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Edit Profil Admin',
+                                  style: TextStyle(
+                                    fontSize: 17.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Perbarui nama & email administrator',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFFDBEAFE),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.verified_user_rounded,
+                              size: 18,
+                              color: warnaBiruUtama,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Peran: Super Administrator (Level 1)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: warnaBiruGelap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Nama Tampilan',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: warnaTeksUtama,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: namaCtrl,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: warnaTeksUtama,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan nama administrator',
+                          prefixIcon: const Icon(
+                            Icons.person_outline_rounded,
+                            color: warnaBiruUtama,
+                            size: 20,
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: warnaBiruUtama,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Email Administrator',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: warnaTeksUtama,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: warnaTeksUtama,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan email aktif',
+                          prefixIcon: const Icon(
+                            Icons.alternate_email_rounded,
+                            color: warnaTeksUtama,
+                            size: 20,
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: warnaBiruUtama,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 46,
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: warnaTeksAbu,
+                                  side: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Batal',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: SizedBox(
+                              height: 46,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  if (namaCtrl.text.trim().isEmpty ||
+                                      emailCtrl.text.trim().isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Nama dan email tidak boleh kosong.',
+                                        ),
+                                        backgroundColor: Color(0xFFDC2626),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  setState(() {
+                                    namaAdmin = namaCtrl.text.trim();
+                                    emailAdmin = emailCtrl.text.trim();
+                                  });
+                                  Navigator.pop(ctx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Profil administrator berhasil diperbarui.',
+                                      ),
+                                      backgroundColor: Color(0xFF16A34A),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: 19,
+                                ),
+                                label: const Text(
+                                  'Simpan Perubahan',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: warnaBiruUtama,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _tampilkanTentang(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDBEAFE),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.explore_rounded,
+                size: 34,
+                color: warnaBiruUtama,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'TernateSpot',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: warnaTeksUtama,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Versi 1.0.0 • Build 2026.11',
+              style: TextStyle(fontSize: 12, color: warnaTeksAbu),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Sistem informasi pariwisata Kota Ternate untuk mempermudah pengelolaan destinasi wisata dan moderasi ulasan pengunjung.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF475569),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Pengembang',
+                        style: TextStyle(fontSize: 12.5, color: warnaTeksAbu),
+                      ),
+                      Text(
+                        'Tim TernateSpot',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Divider(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Institusi',
+                        style: TextStyle(fontSize: 12.5, color: warnaTeksAbu),
+                      ),
+                      Text(
+                        'Universitas Khairun',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: warnaBiruUtama,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Tutup',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -181,8 +638,15 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: '2FA Aktif',
                           badgeBg: const Color(0xFFECFDF3),
                           badgeColor: const Color(0xFF067647),
-                          onTap: () =>
-                              _tampilkanPesan('Membuka Keamanan & Password'),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const KeamananPasswordAdminPage(),
+                              ),
+                            );
+                          },
                         ),
                         const Divider(
                           height: 1,
@@ -199,8 +663,15 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: 'Baru',
                           badgeBg: const Color(0xFFEFF4FF),
                           badgeColor: warnaBiruUtama,
-                          onTap: () =>
-                              _tampilkanPesan('Membuka Riwayat Aktivitas'),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const RiwayatAktivitasAdminPage(),
+                              ),
+                            );
+                          },
                         ),
                         const Divider(
                           height: 1,
@@ -217,9 +688,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: 'v1.0.0',
                           badgeBg: const Color(0xFFF2F4F7),
                           badgeColor: warnaTeksAbu,
-                          onTap: () => _tampilkanPesan(
-                            'TernateSpot Admin Portal v1.0.0',
-                          ),
+                          onTap: () => _tampilkanTentang(context)
                         ),
                       ],
                     ),
@@ -443,7 +912,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                             borderRadius: BorderRadius.circular(12),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
-                              onTap: () => _tampilkanPesan('Edit Profil Admin'),
+                              onTap: _editProfil,
                               child: const Padding(
                                 padding: EdgeInsets.all(9),
                                 child: Icon(
