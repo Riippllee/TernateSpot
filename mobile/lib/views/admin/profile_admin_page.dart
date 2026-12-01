@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ternatespot/views/auth/login_page.dart';
+import 'package:ternatespot/services/destinasi_service.dart';
 
 const Color warnaLatar = Color(0xFFF3F6FC);
 const Color warnaBiruUtama = Color(0xFF155EEF);
@@ -17,6 +18,15 @@ class ProfileAdminPage extends StatefulWidget {
 }
 
 class _ProfileAdminPageState extends State<ProfileAdminPage> {
+  // Service statistik dari Supabase
+  final DestinasiService _destinasiService = DestinasiService();
+
+  // Statistik profil admin
+  int totalDestinasi = 0;
+  int totalUlasan = 0;
+
+  bool isLoadingStatistik = true;
+
   String namaAdmin = 'Admin';
   String roleAdmin = 'Super Administrator';
   String emailAdmin = 'admin@ternatespot.com';
@@ -78,6 +88,40 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
     );
   }
 
+  // ============================================
+  // LOAD STATISTIK PROFIL ADMIN
+  // ============================================
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatistikProfil();
+  }
+
+  Future<void> _loadStatistikProfil() async {
+    try {
+      final statistik = await _destinasiService.getDashboardStatistics();
+
+      if (!mounted) return;
+
+      setState(() {
+        totalDestinasi = statistik['total_destinasi'] ?? 0;
+        totalUlasan = statistik['total_ulasan'] ?? 0;
+        isLoadingStatistik = false;
+      });
+    } catch (e, stackTrace) {
+      // Hindari interpolasi objek exception pada Flutter Web.
+      debugPrint('GAGAL MEMUAT STATISTIK PROFIL ADMIN');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingStatistik = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -137,9 +181,15 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: '2FA Aktif',
                           badgeBg: const Color(0xFFECFDF3),
                           badgeColor: const Color(0xFF067647),
-                          onTap: () => _tampilkanPesan('Membuka Keamanan & Password'),
+                          onTap: () =>
+                              _tampilkanPesan('Membuka Keamanan & Password'),
                         ),
-                        const Divider(height: 1, color: warnaGaris, indent: 66, endIndent: 16),
+                        const Divider(
+                          height: 1,
+                          color: warnaGaris,
+                          indent: 66,
+                          endIndent: 16,
+                        ),
                         _buildItemMenu(
                           icon: Icons.history_rounded,
                           iconColor: const Color(0xFF6938EF),
@@ -149,9 +199,15 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: 'Baru',
                           badgeBg: const Color(0xFFEFF4FF),
                           badgeColor: warnaBiruUtama,
-                          onTap: () => _tampilkanPesan('Membuka Riwayat Aktivitas'),
+                          onTap: () =>
+                              _tampilkanPesan('Membuka Riwayat Aktivitas'),
                         ),
-                        const Divider(height: 1, color: warnaGaris, indent: 66, endIndent: 16),
+                        const Divider(
+                          height: 1,
+                          color: warnaGaris,
+                          indent: 66,
+                          endIndent: 16,
+                        ),
                         _buildItemMenu(
                           icon: Icons.info_outline_rounded,
                           iconColor: const Color(0xFF0E9384),
@@ -161,7 +217,9 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                           badgeText: 'v1.0.0',
                           badgeBg: const Color(0xFFF2F4F7),
                           badgeColor: warnaTeksAbu,
-                          onTap: () => _tampilkanPesan('TernateSpot Admin Portal v1.0.0'),
+                          onTap: () => _tampilkanPesan(
+                            'TernateSpot Admin Portal v1.0.0',
+                          ),
                         ),
                       ],
                     ),
@@ -227,10 +285,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF1E68F6),
-                warnaBiruGelap,
-              ],
+              colors: [Color(0xFF1E68F6), warnaBiruGelap],
             ),
             borderRadius: BorderRadius.only(
               bottomLeft: Radius.circular(30),
@@ -410,7 +465,10 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFECFDF3),
                               borderRadius: BorderRadius.circular(20),
@@ -468,9 +526,19 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
       ),
       child: Row(
         children: [
-          _buildKolomStat('24', 'Destinasi', warnaBiruUtama),
+          _buildKolomStat(
+            isLoadingStatistik ? '...' : '$totalDestinasi',
+            'Destinasi',
+            warnaBiruUtama,
+          ),
+
           Container(width: 1, height: 28, color: warnaGaris),
-          _buildKolomStat('142', 'Ulasan', const Color(0xFF6938EF)),
+
+          _buildKolomStat(
+            isLoadingStatistik ? '...' : '$totalUlasan',
+            'Ulasan',
+            const Color(0xFF6938EF),
+          ),
         ],
       ),
     );
@@ -547,10 +615,7 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: warnaTeksAbu,
-                    ),
+                    style: const TextStyle(fontSize: 11.5, color: warnaTeksAbu),
                   ),
                 ],
               ),
