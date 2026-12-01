@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
@@ -10,19 +11,37 @@ import 'dart:typed_data';
 class DestinasiController extends ChangeNotifier {
   final DestinasiService _service = DestinasiService();
 
-  // State untuk Kategori
+  // ============================================
+  // STATE KATEGORI
+  // ============================================
+
   List<KategoriModel> _listKategori = [];
   bool _isLoadingKategori = false;
 
-  // State untuk Destinasi
+  // ============================================
+  // STATE DESTINASI
+  // ============================================
+
   List<DestinasiModel> _listDestinasi = [];
   bool _isLoadingDestinasi = false;
 
-  // State untuk Galeri
+  // Menyimpan ringkasan rating berdasarkan ID destinasi.
+  Map<int, RingkasanUlasanDestinasi> _ringkasanUlasanDestinasi = {};
+
+  // Error khusus pengambilan rating.
+  String? _errorRatingMessage;
+
+  // ============================================
+  // STATE GALERI
+  // ============================================
+
   List<GaleriModel> _listGaleri = [];
   bool _isLoadingGaleri = false;
 
-  // State umum
+  // ============================================
+  // STATE UMUM
+  // ============================================
+
   String? _errorMessage;
   bool _isSuccess = false;
 
@@ -42,11 +61,30 @@ class DestinasiController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isSuccess => _isSuccess;
 
+  String? get errorRatingMessage => _errorRatingMessage;
+
+  // Mengambil nilai rata-rata rating destinasi.
+  String getRatingDestinasi(int idDestinasi) {
+    final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
+
+    if (ringkasan == null || ringkasan.jumlahUlasan == 0) {
+      return '-';
+    }
+
+    return ringkasan.rataRata.toStringAsFixed(1);
+  }
+
+  // Mengambil jumlah ulasan destinasi.
+  int getJumlahUlasanDestinasi(int idDestinasi) {
+    final ringkasan = _ringkasanUlasanDestinasi[idDestinasi];
+
+    return ringkasan?.jumlahUlasan ?? 0;
+  }
+
   // ============================================
   // KATEGORI CONTROLLER
   // ============================================
 
-  // Load semua kategori
   Future<void> loadKategori() async {
     _isLoadingKategori = true;
     _errorMessage = null;
@@ -62,20 +100,19 @@ class DestinasiController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Tambah kategori
   Future<bool> tambahKategori(String namaKategori) async {
     _isLoadingKategori = true;
     notifyListeners();
 
     try {
       final kategori = KategoriModel(
-        idKategori: 0, // Auto-generated
+        idKategori: 0,
         namaKategori: namaKategori,
         tanggalDaftar: DateTime.now(),
       );
 
       await _service.tambahKategori(kategori);
-      await loadKategori(); // Refresh data
+      await loadKategori();
 
       _isSuccess = true;
       return true;
@@ -89,7 +126,6 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  // Update kategori
   Future<bool> updateKategori(int id, String namaKategori) async {
     _isLoadingKategori = true;
     notifyListeners();
@@ -116,7 +152,6 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  // Hapus kategori
   Future<bool> hapusKategori(int id) async {
     _isLoadingKategori = true;
     notifyListeners();
@@ -141,23 +176,40 @@ class DestinasiController extends ChangeNotifier {
   // DESTINASI CONTROLLER
   // ============================================
 
-  // Load semua destinasi
+  // Load destinasi sekaligus ringkasan rating.
   Future<void> loadDestinasi() async {
     _isLoadingDestinasi = true;
     _errorMessage = null;
+    _errorRatingMessage = null;
+
     notifyListeners();
 
     try {
+      // 1. Ambil seluruh data destinasi.
       _listDestinasi = await _service.getAllDestinasi();
+
+      // 2. Ambil rating dan jumlah ulasan dari Supabase.
+      try {
+        _ringkasanUlasanDestinasi = await _service
+            .getRingkasanUlasanDestinasi();
+      } catch (e) {
+        // Kegagalan rating tidak menghilangkan daftar destinasi.
+        _errorRatingMessage = 'Gagal memuat rating dan ulasan: $e';
+
+        debugPrint(_errorRatingMessage);
+      }
     } catch (e) {
       _errorMessage = 'Gagal memuat destinasi: $e';
+    } finally {
+      _isLoadingDestinasi = false;
+      notifyListeners();
     }
-
-    _isLoadingDestinasi = false;
-    notifyListeners();
   }
 
-  // Tambah destinasi
+  // ============================================
+  // TAMBAH DESTINASI
+  // ============================================
+
   Future<bool> tambahDestinasi(DestinasiModel destinasi) async {
     _isLoadingDestinasi = true;
     notifyListeners();
@@ -178,14 +230,14 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  //fungsi tambah destinasi yang baru
-  // Menambahkan destinasi dan mengembalikan data yang baru dibuat.
+  // Menambahkan destinasi dan mengembalikan data baru.
   Future<DestinasiModel?> tambahDestinasiDanAmbilData(
     DestinasiModel destinasi,
   ) async {
     _isLoadingDestinasi = true;
     _errorMessage = null;
     _isSuccess = false;
+
     notifyListeners();
 
     try {
@@ -203,7 +255,10 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  // Update destinasi
+  // ============================================
+  // UPDATE DESTINASI
+  // ============================================
+
   Future<bool> updateDestinasi(int id, DestinasiModel destinasi) async {
     _isLoadingDestinasi = true;
     notifyListeners();
@@ -224,7 +279,10 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  // Hapus destinasi
+  // ============================================
+  // HAPUS DESTINASI
+  // ============================================
+
   Future<bool> hapusDestinasi(int id) async {
     _isLoadingDestinasi = true;
     notifyListeners();
@@ -249,7 +307,6 @@ class DestinasiController extends ChangeNotifier {
   // GALERI CONTROLLER
   // ============================================
 
-  // Load galeri berdasarkan destinasi
   Future<void> loadGaleri(int idDestinasi) async {
     _isLoadingGaleri = true;
     _errorMessage = null;
@@ -265,7 +322,10 @@ class DestinasiController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Tambah foto ke galeri (dengan upload)
+  // ============================================
+  // TAMBAH GALERI DENGAN UPLOAD
+  // ============================================
+
   Future<bool> tambahGaleriDenganUpload(
     int idDestinasi,
     String urlGambar,
@@ -276,7 +336,7 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       final galeri = GaleriModel(
-        idGaleri: 0, // Auto-generated
+        idGaleri: 0,
         idDestinasi: idDestinasi,
         urlGambar: urlGambar,
         keterangan: keterangan,
@@ -298,7 +358,10 @@ class DestinasiController extends ChangeNotifier {
     }
   }
 
-  // Hapus foto dari galeri
+  // ============================================
+  // HAPUS GALERI
+  // ============================================
+
   Future<bool> hapusGaleri(int idGaleri, int idDestinasi) async {
     _isLoadingGaleri = true;
     notifyListeners();
@@ -309,7 +372,10 @@ class DestinasiController extends ChangeNotifier {
       await loadGaleri(idDestinasi);
 
       if (!storageBerhasil) {
-        _errorMessage = 'Foto berhasil dihapus dari database, tetapi file di Storage belum terhapus.';
+        _errorMessage =
+            'Foto berhasil dihapus dari database, '
+            'tetapi file di Storage belum terhapus.';
+
         _isSuccess = false;
         return false;
       }
@@ -330,10 +396,10 @@ class DestinasiController extends ChangeNotifier {
   // UPLOAD GAMBAR
   // ============================================
 
-  // Upload gambar dan return URL
   Future<String?> uploadGambar(Uint8List file) async {
     try {
       final url = await _service.uploadGambar(file, 'foto-destinasi');
+
       return url;
     } catch (e) {
       _errorMessage = 'Gagal upload gambar: $e';

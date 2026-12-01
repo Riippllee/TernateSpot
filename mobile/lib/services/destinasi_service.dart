@@ -1,10 +1,23 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
 import '../models/galeri_model.dart';
 
-import 'package:flutter/foundation.dart';
+// ============================================
+// MODEL RINGKASAN RATING DESTINASI
+// ============================================
+
+class RingkasanUlasanDestinasi {
+  final double rataRata;
+  final int jumlahUlasan;
+
+  const RingkasanUlasanDestinasi({
+    required this.rataRata,
+    required this.jumlahUlasan,
+  });
+}
 
 class DestinasiService {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -29,7 +42,62 @@ class DestinasiService {
     };
   }
 
-  // Mengambil destinasi yang sudah dipublikasikan
+  // ============================================
+  // MENGAMBIL RATING DAN ULASAN DESTINASI
+  // ============================================
+
+  Future<Map<int, RingkasanUlasanDestinasi>>
+  getRingkasanUlasanDestinasi() async {
+    try {
+      // Mengambil rating yang sudah dipublikasikan.
+      // Mengikuti struktur tabel ulasan pada branch USER.
+      final response = await _supabase
+          .from('ulasan')
+          .select('id_destinasi, rating')
+          .eq('status', true);
+
+      final Map<int, int> totalRatingPerDestinasi = {};
+      final Map<int, int> jumlahUlasanPerDestinasi = {};
+
+      for (final item in response) {
+        final idDestinasi = (item['id_destinasi'] as num?)?.toInt();
+
+        final rating = (item['rating'] as num?)?.toInt();
+
+        if (idDestinasi == null || rating == null || rating < 1 || rating > 5) {
+          continue;
+        }
+
+        totalRatingPerDestinasi[idDestinasi] =
+            (totalRatingPerDestinasi[idDestinasi] ?? 0) + rating;
+
+        jumlahUlasanPerDestinasi[idDestinasi] =
+            (jumlahUlasanPerDestinasi[idDestinasi] ?? 0) + 1;
+      }
+
+      final Map<int, RingkasanUlasanDestinasi> hasil = {};
+
+      for (final idDestinasi in jumlahUlasanPerDestinasi.keys) {
+        final jumlah = jumlahUlasanPerDestinasi[idDestinasi]!;
+        final total = totalRatingPerDestinasi[idDestinasi] ?? 0;
+
+        hasil[idDestinasi] = RingkasanUlasanDestinasi(
+          rataRata: total / jumlah,
+          jumlahUlasan: jumlah,
+        );
+      }
+
+      return hasil;
+    } catch (e) {
+      debugPrint('ERROR MENGAMBIL RATING DESTINASI: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================
+  // DESTINASI PUBLIK
+  // ============================================
+
   Future<List<DestinasiModel>> getDestinasiPublik() async {
     final response = await _supabase
         .from('destinasi')
@@ -41,11 +109,11 @@ class DestinasiService {
         .map((json) => DestinasiModel.fromJson(json))
         .toList();
   }
+
   // ============================================
   // CRUD KATEGORI
   // ============================================
 
-  // Ambil semua kategori
   Future<List<KategoriModel>> getAllKategori() async {
     final response = await _supabase
         .from('kategori')
@@ -57,12 +125,10 @@ class DestinasiService {
         .toList();
   }
 
-  // Tambah kategori baru
   Future<void> tambahKategori(KategoriModel kategori) async {
     await _supabase.from('kategori').insert(kategori.toJson());
   }
 
-  // Update kategori
   Future<void> updateKategori(int id, KategoriModel kategori) async {
     await _supabase
         .from('kategori')
@@ -70,7 +136,6 @@ class DestinasiService {
         .eq('id_kategori', id);
   }
 
-  // Hapus kategori
   Future<void> hapusKategori(int id) async {
     await _supabase.from('kategori').delete().eq('id_kategori', id);
   }
@@ -79,7 +144,6 @@ class DestinasiService {
   // CRUD DESTINASI
   // ============================================
 
-  // Ambil semua destinasi
   Future<List<DestinasiModel>> getAllDestinasi() async {
     final response = await _supabase
         .from('destinasi')
@@ -91,7 +155,6 @@ class DestinasiService {
         .toList();
   }
 
-  // Ambil destinasi berdasarkan ID
   Future<DestinasiModel?> getDestinasiById(int id) async {
     final response = await _supabase
         .from('destinasi')
@@ -102,7 +165,6 @@ class DestinasiService {
     return DestinasiModel.fromJson(response);
   }
 
-  // Tambah destinasi baru
   Future<DestinasiModel> tambahDestinasi(DestinasiModel destinasi) async {
     final response = await _supabase
         .from('destinasi')
@@ -113,7 +175,6 @@ class DestinasiService {
     return DestinasiModel.fromJson(response);
   }
 
-  // Update destinasi
   Future<void> updateDestinasi(int id, DestinasiModel destinasi) async {
     // Ambil URL foto utama sebelum diperbarui.
     final dataLama = await _supabase
@@ -135,13 +196,12 @@ class DestinasiService {
       throw Exception('Destinasi gagal diperbarui.');
     }
 
-    // Jika foto utama diganti, coba bersihkan file lama.
+    // Jika foto utama diganti, bersihkan file lama.
     if (fotoLama.isNotEmpty && fotoLama != destinasi.fotoUtama) {
       try {
         final berhasil = await bersihkanGambarJikaTidakDigunakan(fotoLama);
 
         if (!berhasil) {
-          // Jangan menggagalkan update karena data sudah tersimpan.
           debugPrint('Peringatan: foto utama lama belum berhasil dibersihkan.');
         }
       } catch (e) {
@@ -150,9 +210,8 @@ class DestinasiService {
     }
   }
 
-  // Hapus destinasi
   Future<void> hapusDestinasi(int id) async {
-    // 1. Ambil foto utama sebelum destinasi dihapus.
+    // 1. Ambil foto utama.
     final destinasi = await _supabase
         .from('destinasi')
         .select('foto_utama')
@@ -161,7 +220,7 @@ class DestinasiService {
 
     final fotoUtama = destinasi['foto_utama'] as String;
 
-    // 2. Ambil seluruh URL foto galeri destinasi.
+    // 2. Ambil URL seluruh foto galeri.
     final galeri = await _supabase
         .from('galeri_destinasi')
         .select('url_gambar')
@@ -172,10 +231,10 @@ class DestinasiService {
       ...galeri.map((item) => item['url_gambar'] as String),
     };
 
-    // 3. Hapus data galeri terlebih dahulu.
+    // 3. Hapus data galeri.
     await _supabase.from('galeri_destinasi').delete().eq('id_destinasi', id);
 
-    // 4. Hapus destinasi dari database.
+    // 4. Hapus destinasi.
     final destinasiTerhapus = await _supabase
         .from('destinasi')
         .delete()
@@ -186,7 +245,7 @@ class DestinasiService {
       throw Exception('Destinasi gagal dihapus.');
     }
 
-    // 5. Bersihkan file gambar yang sudah tidak digunakan.
+    // 5. Bersihkan file gambar.
     final gambarGagalDibersihkan = <String>[];
 
     for (final url in daftarUrlGambar) {
@@ -201,7 +260,7 @@ class DestinasiService {
       }
     }
 
-    // 6. Laporkan apabila ada file yang gagal dibersihkan.
+    // 6. Laporkan jika ada file gagal dibersihkan.
     if (gambarGagalDibersihkan.isNotEmpty) {
       throw Exception(
         'Destinasi berhasil dihapus, tetapi '
@@ -215,7 +274,6 @@ class DestinasiService {
   // CRUD GALERI
   // ============================================
 
-  // Ambil galeri berdasarkan ID destinasi
   Future<List<GaleriModel>> getGaleriByDestinasi(int idDestinasi) async {
     final response = await _supabase
         .from('galeri_destinasi')
@@ -228,12 +286,10 @@ class DestinasiService {
         .toList();
   }
 
-  // Tambah foto ke galeri
   Future<void> tambahGaleri(GaleriModel galeri) async {
     await _supabase.from('galeri_destinasi').insert(galeri.toJson());
   }
 
-  // Hapus foto dari galeri
   Future<void> hapusGaleri(int idGaleri) async {
     await _supabase.from('galeri_destinasi').delete().eq('id_galeri', idGaleri);
   }
@@ -242,14 +298,12 @@ class DestinasiService {
   // UPLOAD GAMBAR KE SUPABASE STORAGE
   // ============================================
 
-  // Upload gambar dan return URL-nya
-  //ada ubah bagian Uin8List aslinya tu File file
   Future<String> uploadGambar(Uint8List bytes, String bucketName) async {
     try {
       String extension;
       String contentType;
 
-      // Deteksi format JPEG.
+      // Deteksi JPEG.
       if (bytes.length >= 3 &&
           bytes[0] == 0xFF &&
           bytes[1] == 0xD8 &&
@@ -257,7 +311,7 @@ class DestinasiService {
         extension = 'jpg';
         contentType = 'image/jpeg';
 
-        // Deteksi format PNG.
+        // Deteksi PNG.
       } else if (bytes.length >= 8 &&
           bytes[0] == 0x89 &&
           bytes[1] == 0x50 &&
@@ -273,11 +327,9 @@ class DestinasiService {
         throw Exception('Format gambar tidak didukung. Gunakan JPG atau PNG.');
       }
 
-      // Buat nama file unik berdasarkan waktu.
       final fileName =
           'img_${DateTime.now().microsecondsSinceEpoch}.$extension';
 
-      // Upload ke Supabase Storage.
       await _supabase.storage
           .from(bucketName)
           .uploadBinary(
@@ -286,14 +338,12 @@ class DestinasiService {
             fileOptions: FileOptions(contentType: contentType, upsert: false),
           );
 
-      // Ambil URL publik.
       return _supabase.storage.from(bucketName).getPublicUrl(fileName);
     } catch (e) {
       throw Exception('Gagal upload gambar: $e');
     }
   }
 
-  // Hapus gambar dari storage
   Future<void> hapusGambar(String fileName, String bucketName) async {
     try {
       await _supabase.storage.from(bucketName).remove([fileName]);
@@ -302,18 +352,19 @@ class DestinasiService {
     }
   }
 
-  // Hapus file dari Storage hanya jika tidak digunakan data lain.
+  // ============================================
+  // MEMBERSIHKAN GAMBAR JIKA TIDAK DIGUNAKAN
+  // ============================================
+
   Future<bool> bersihkanGambarJikaTidakDigunakan(String urlGambar) async {
     if (urlGambar.trim().isEmpty) return true;
 
-    // Periksa apakah URL masih dipakai oleh galeri.
     final galeriLain = await _supabase
         .from('galeri_destinasi')
         .select('id_galeri')
         .eq('url_gambar', urlGambar)
         .limit(1);
 
-    // Periksa apakah URL masih digunakan sebagai foto utama.
     final destinasiLain = await _supabase
         .from('destinasi')
         .select('id_destinasi')
@@ -324,7 +375,6 @@ class DestinasiService {
       return true;
     }
 
-    // Pastikan URL benar-benar berasal dari bucket aplikasi.
     final uri = Uri.tryParse(urlGambar);
 
     if (uri == null) return true;
@@ -345,7 +395,6 @@ class DestinasiService {
 
     if (pathGambar.isEmpty) return true;
 
-    // Hapus file jika tidak memiliki referensi lain.
     try {
       await hapusGambar(pathGambar, 'foto-destinasi');
       return true;
@@ -354,8 +403,12 @@ class DestinasiService {
     }
   }
 
+  // ============================================
+  // HAPUS GALERI BESERTA GAMBAR
+  // ============================================
+
   Future<bool> hapusGaleriBesertaGambar(int idGaleri) async {
-    // 1. Ambil informasi foto galeri.
+    // 1. Ambil informasi foto.
     final data = await _supabase
         .from('galeri_destinasi')
         .select('url_gambar')
@@ -364,7 +417,7 @@ class DestinasiService {
 
     final urlGambar = data['url_gambar'] as String;
 
-    // 2. Hapus data galeri dari database dan pastikan berhasil.
+    // 2. Hapus data galeri.
     final terhapus = await _supabase
         .from('galeri_destinasi')
         .delete()
@@ -375,14 +428,14 @@ class DestinasiService {
       throw Exception('Data galeri gagal dihapus.');
     }
 
-    // 3. Periksa apakah URL masih dipakai galeri lain.
+    // 3. Periksa penggunaan URL di galeri lain.
     final galeriLain = await _supabase
         .from('galeri_destinasi')
         .select('id_galeri')
         .eq('url_gambar', urlGambar)
         .limit(1);
 
-    // 4. Periksa apakah URL dipakai sebagai foto utama.
+    // 4. Periksa penggunaan URL di foto utama.
     final fotoUtamaLain = await _supabase
         .from('destinasi')
         .select('id_destinasi')
@@ -393,7 +446,7 @@ class DestinasiService {
       return true;
     }
 
-    // 5. Pastikan URL berasal dari bucket milik aplikasi.
+    // 5. Pastikan URL berasal dari bucket aplikasi.
     final uri = Uri.parse(urlGambar);
 
     final bucketUrl = Uri.parse(
@@ -412,12 +465,11 @@ class DestinasiService {
 
     if (pathGambar.isEmpty) return true;
 
-    // 6. Hapus file dari Storage.
+    // 6. Hapus file Storage.
     try {
       await hapusGambar(pathGambar, 'foto-destinasi');
       return true;
     } catch (e) {
-      // Data galeri sudah terhapus, tetapi file masih ada.
       return false;
     }
   }

@@ -330,6 +330,7 @@ class _KatalogDestinasiPageState extends State<KatalogDestinasiPage> {
                   style: const TextStyle(color: Colors.red),
                 ),
               ),
+
             if (!_controller.isLoadingDestinasi &&
                 _controller.errorMessage == null &&
                 _controller.listDestinasi.isEmpty)
@@ -347,14 +348,19 @@ class _KatalogDestinasiPageState extends State<KatalogDestinasiPage> {
                   category: getNamaKategori(destinasi.idKategori),
                   location: destinasi.alamat,
                   desc: destinasi.deskripsi,
-                  rating: '-',
-                  reviews: '0 ulasan',
+
+                  // DATA RATING DARI SUPABASE
+                  rating: _controller.getRatingDestinasi(destinasi.idDestinasi),
+
+                  // JUMLAH ULASAN DARI SUPABASE
+                  reviews:
+                      '${_controller.getJumlahUlasanDestinasi(destinasi.idDestinasi)} ulasan',
+
                   photoCount: '0 Foto',
                   imageUrl: destinasi.fotoUtama,
                   isRecommended: false,
                 );
               }),
-
             const SizedBox(height: 12),
 
             // PAGINATION BAR
