@@ -6,10 +6,23 @@ import '../models/kategori_model.dart';
 import '../models/destinasi_model.dart';
 import '../models/galeri_model.dart';
 import '../services/destinasi_service.dart';
+import '../services/log_admin_service.dart';
 
 class DestinasiController extends ChangeNotifier {
   final DestinasiService _service = DestinasiService();
+  final LogAdminService _logAdminService = LogAdminService();
 
+  // ============================================
+  // PENCATATAN AKTIVITAS ADMIN
+  // ============================================
+
+  Future<void> _catatAktivitas(String aktivitas) async {
+    try {
+      await _logAdminService.tambahLogAdmin(aktivitas);
+    } catch (e) {
+      debugPrint('Gagal mencatat aktivitas admin: $e');
+    }
+  }
   // ============================================
   // STATE KATEGORI
   // ============================================
@@ -238,6 +251,7 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.tambahDestinasi(destinasi);
+      await _catatAktivitas('Admin menambahkan destinasi baru.');
 
       await loadDestinasi();
 
@@ -270,7 +284,7 @@ class DestinasiController extends ChangeNotifier {
       final DestinasiModel destinasiBaru = await _service.tambahDestinasi(
         destinasi,
       );
-
+      await _catatAktivitas('Admin menambahkan destinasi baru.');
       await loadDestinasi();
 
       _isSuccess = true;
@@ -300,6 +314,7 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.updateDestinasi(id, destinasi);
+      await _catatAktivitas('Admin memperbarui data destinasi (ID: $id).');
 
       await loadDestinasi();
 
@@ -328,7 +343,7 @@ class DestinasiController extends ChangeNotifier {
 
     try {
       await _service.hapusDestinasi(id);
-
+      await _catatAktivitas('Admin menghapus destinasi (ID: $id).');
       await loadDestinasi();
 
       _isSuccess = true;
