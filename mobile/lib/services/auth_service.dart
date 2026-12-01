@@ -1,195 +1,78 @@
-
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_model.dart';
 
-// ==========================================
-// USER SERVICE
-// ==========================================
-
+//user Servie
 class UserService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
   Future<UserModel?> getUserProfile(String userId) async {
-    try {
-      final data = await _supabase
-          .from('user')
-          .select()
-          .eq('id_user', userId)
-          .maybeSingle();
+    final data = await _supabase
+        .from('user')
+        .select()
+        .eq('id_user', userId)
+        .maybeSingle();
 
-      if (data == null) {
-        return null;
-      }
-
-      return UserModel.fromJson(data);
-    } catch (e) {
-      debugPrint('Error get user profile: $e');
+    if (data == null) {
       return null;
     }
+
+    return UserModel.fromJson(data);
   }
 }
 
-// ==========================================
-// AUTH SERVICE
-// ==========================================
-
 class AuthService {
-  final SupabaseClient _supabase = Supabase.instance.client;
+  final SupabaseClient supabase = Supabase.instance.client;
 
-  // ========================================
-  // LOGIN EMAIL & PASSWORD
-  // ========================================
-
-  Future<AuthResponse> login(
-    String email,
-    String password,
-  ) async {
-    final response = await _supabase.auth.signInWithPassword(
-      email: email.trim().toLowerCase(),
+  Future login(String email, String password) async {
+    final response = await supabase.auth.signInWithPassword(
+      email: email,
       password: password,
     );
 
-    debugPrint('Login berhasil: ${response.user?.email}');
+    print(response.user?.id);
+    print(response.user?.email);
 
     return response;
   }
 
-  // ========================================
-  // LOGIN GOOGLE OAUTH
-  // ========================================
+  Future signUp(String nama, String email, String password) async {
+    email = email.trim().toLowerCase();
+    password = password.trim();
 
-  Future<void> signInWithGoogle() async {
-    try {
-      await _supabase.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: kIsWeb ? Uri.base.origin : null,
-      );
-
-      debugPrint('Proses Google OAuth dimulai');
-    } catch (e) {
-      debugPrint('Error Google Login: $e');
-      rethrow;
-    }
-  }
-
-  // ========================================
-  // REGISTER / SIGN UP
-  // ========================================
-
-  Future<AuthResponse> signUp(
-    String nama,
-    String email,
-    String password,
-  ) async {
-    final cleanNama = nama.trim();
-    final cleanEmail = email.trim().toLowerCase();
-
-    final response = await _supabase.auth.signUp(
-      email: cleanEmail,
+    final response = await supabase.auth.signUp(
+      email: email,
       password: password,
-      data: {
-        'nama': cleanNama,
-      },
+      data: {'nama': nama},
     );
-
-    // Membuat profil awal pengguna.
-    // Jika profil sudah dibuat oleh database trigger,
-    // proses insert ini dapat gagal tanpa mengganggu registrasi.
     if (response.user != null) {
-      try {
-        await _supabase.from('user').insert({
-          'id_user': response.user!.id,
-          'nama': cleanNama,
-          'email': cleanEmail,
-          'foto_profil': null,
-          'role': 'user',
-          'status': true,
-        });
+      //cmn uji
+      print("EMAIL MASUK SERVICE: '$email'");
+      print("PASSWORD: '$password'");
 
-        debugPrint('Profil pengguna berhasil dibuat');
-      } catch (e) {
-        debugPrint('Insert profil dilewati/gagal: $e');
+      try{
+        await supabase.from('user').insert({
+        'id_user': response.user!.id,
+        'nama': nama,
+        'email': email,
+        'foto_profil': null,
+        'role': 'user',
+        'status': true,
+      });
+      }catch(e){
+         print("Insert profile gagal: $e");
       }
+      
     }
 
     return response;
   }
-
-  // ========================================
-  // FORGOT PASSWORD
-  // ========================================
 
   Future<void> forgotPassword(String email) async {
-    await _supabase.auth.resetPasswordForEmail(
-      email.trim().toLowerCase(),
-      redirectTo: kIsWeb ? Uri.base.origin : null,
-    );
-
-    debugPrint('Permintaan reset password dikirim');
+    await supabase.auth.resetPasswordForEmail(email);
   }
-
-  // ========================================
-  // RESET PASSWORD
-  // ========================================
-
-  // Fungsi ini mengirim link pemulihan password.
-  // Perubahan password sebenarnya dilakukan
-  // melalui ResetPasswordPage.
-
-  Future<void> resetPassword(String email) async {
-    try {
-      await _supabase.auth.resetPasswordForEmail(
-        email.trim().toLowerCase(),
-        redirectTo: kIsWeb ? Uri.base.origin : null,
-      );
-
-      debugPrint('Link reset password berhasil dikirim');
-    } catch (e) {
-      debugPrint('Error reset password: $e');
-      rethrow;
-    }
-  }
-
-  // ========================================
-  // GET USER PROFILE
-  // ========================================
-
-  Future<UserModel?> getUserProfile(String userId) async {
-    try {
-      final data = await _supabase
-          .from('user')
-          .select()
-          .eq('id_user', userId)
-          .maybeSingle();
-
-      if (data == null) {
-        return null;
-      }
-
-      return UserModel.fromJson(data);
-    } catch (e) {
-      debugPrint('Error get profile: $e');
-      return null;
-    }
-  }
-
-  // ========================================
-  // GET CURRENT USER
-  // ========================================
-
-  User? getCurrentUser() {
-    return _supabase.auth.currentUser;
-  }
-
-  // ========================================
-  // LOGOUT
-  // ========================================
 
   Future<void> logout() async {
-    await _supabase.auth.signOut();
-
-    debugPrint('Logout berhasil');
+    await supabase.auth.signOut();
   }
 }

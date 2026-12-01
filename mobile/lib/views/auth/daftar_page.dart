@@ -33,106 +33,6 @@ class _DaftarPageState extends State<DaftarPage> {
     super.dispose();
   }
 
-  // ==========================================
-  // LOGO TERNATESPOT
-  // Sama dengan logo pada halaman Login
-  // ==========================================
-
-  Widget _buildLogo() {
-    return Center(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 44,
-            height: 37,
-            child: CustomPaint(painter: TernateLogoPainter()),
-          ),
-          const SizedBox(width: 5),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RichText(
-                text: const TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'ternate',
-                      style: TextStyle(
-                        color: Color(0xFF26364D),
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    TextSpan(
-                      text: 'Spot',
-                      style: TextStyle(
-                        color: Color(0xFF0875ED),
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Text(
-                'WISATA KOTA TERNATE',
-                style: TextStyle(
-                  fontSize: 6.5,
-                  color: Color(0xFF78869A),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // TOMBOL GOOGLE
-  // Sama dengan tombol pada halaman Login
-  // ==========================================
-
-  Widget _buildGoogleButton() {
-    return OutlinedButton(
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pendaftaran dengan Google belum diaktifkan.'),
-          ),
-        );
-      },
-      style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        side: BorderSide(color: Colors.grey.shade300),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset('Asset/Image/Google.jpeg', height: 18, width: 18),
-          const SizedBox(width: 8),
-          const Text(
-            'Google',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // PROSES DAFTAR AKUN
-  // ==========================================
-
   Future<void> daftarAkun() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -154,10 +54,9 @@ class _DaftarPageState extends State<DaftarPage> {
         namaController.text.trim(),
         emailController.text.trim(),
         passwordController.text,
+        
       );
-
-      print("EMAIL YANG DIKIRIM: '${emailController.text}'");
-
+     print("EMAIL YANG DIKIRIM: '${emailController.text}'");
       if (!mounted) return;
 
       if (response.user != null) {
@@ -193,10 +92,6 @@ class _DaftarPageState extends State<DaftarPage> {
     }
   }
 
-  // ==========================================
-  // INPUT DECORATION
-  // ==========================================
-
   InputDecoration inputDecoration({
     required String hint,
     required IconData icon,
@@ -225,10 +120,6 @@ class _DaftarPageState extends State<DaftarPage> {
     );
   }
 
-  // ==========================================
-  // BUILD
-  // ==========================================
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -242,8 +133,48 @@ class _DaftarPageState extends State<DaftarPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // LOGO TERNATESPOT
-                  _buildLogo(),
+                  // LOGO
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.landscape_outlined,
+                          color: Color(0xFF1769E0),
+                          size: 25,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      RichText(
+                        text: const TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'ternate',
+                              style: TextStyle(
+                                color: Color(0xFF333333),
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            TextSpan(
+                              text: 'Spot',
+                              style: TextStyle(
+                                color: Color(0xFF1769E0),
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
 
                   const SizedBox(height: 28),
 
@@ -259,7 +190,6 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 8),
 
-                  // SUBJUDUL
                   const Text(
                     'Daftar untuk mulai menjelajahi pesona\n'
                     'rempah Kota Ternate',
@@ -273,9 +203,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 25),
 
-                  // ==================================
                   // TAB MASUK / DAFTAR
-                  // ==================================
                   Container(
                     height: 42,
                     padding: const EdgeInsets.all(4),
@@ -333,9 +261,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 25),
 
-                  // ==================================
                   // NAMA LENGKAP
-                  // ==================================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -366,9 +292,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 16),
 
-                  // ==================================
                   // EMAIL
-                  // ==================================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -407,9 +331,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 16),
 
-                  // ==================================
                   // KATA SANDI
-                  // ==================================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -460,9 +382,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 16),
 
-                  // ==================================
                   // KONFIRMASI KATA SANDI
-                  // ==================================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -513,9 +433,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 10),
 
-                  // ==================================
-                  // CHECKBOX PERSETUJUAN
-                  // ==================================
+                  // CHECKBOX
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -568,9 +486,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 18),
 
-                  // ==================================
-                  // TOMBOL DAFTAR SEKARANG
-                  // ==================================
+                  // DAFTAR SEKARANG
                   SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -613,9 +529,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 20),
 
-                  // ==================================
-                  // PEMBATAS GOOGLE
-                  // ==================================
+                  // PEMBATAS
                   Row(
                     children: [
                       Expanded(child: Divider(color: Colors.grey.shade300)),
@@ -635,20 +549,54 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 15),
 
-                  // ==================================
-                  // TOMBOL GOOGLE
-                  // ==================================
+                  // GOOGLE
                   SizedBox(
                     width: double.infinity,
                     height: 44,
-                    child: _buildGoogleButton(),
+                    child: OutlinedButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Pendaftaran dengan Google belum diaktifkan.',
+                            ),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFFE2E6ED)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'G',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Google',
+                            style: TextStyle(
+                              color: Color(0xFF555B65),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 18),
 
-                  // ==================================
-                  // LINK LOGIN
-                  // ==================================
+                  // SUDAH PUNYA AKUN
                   const Text.rich(
                     TextSpan(
                       style: TextStyle(color: Color(0xFF9299A6), fontSize: 11),
@@ -667,9 +615,7 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 15),
 
-                  // ==================================
-                  // JELAJAH SEBAGAI TAMU
-                  // ==================================
+                  // TAMU
                   TextButton.icon(
                     onPressed: () {},
                     icon: const Icon(

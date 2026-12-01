@@ -37,17 +37,10 @@ packages:
     dependency: transitive
     description:
       name: archive
-<<<<<<< HEAD
       sha256: "0d58d1fa1fddf6588251ccf2819f3fb3b6d0452c1b2813ac7413a05592bfbefe"
       url: "https://pub.dev"
     source: hosted
     version: "4.5.2"
-=======
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.7.1"
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
   args:
     dependency: transitive
     description:
@@ -280,17 +273,6 @@ packages:
     source: hosted
     version: "2.2.0"
   hooks:
-<<<<<<< HEAD
-=======
-    dependency: transitive
-    description:
-      name: hooks
-      sha256: "9a62a50b50b769a737bc0a8ff381f333529df3ab746b2f6b02e83760231455ba"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.2"
-  http:
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
     dependency: transitive
     description:
       name: hooks
@@ -342,17 +324,10 @@ packages:
     dependency: transitive
     description:
       name: image_picker_ios
-<<<<<<< HEAD
       sha256: "57255225702ace8c81b8d92c1de6a04b60ee9befa6dab242b10a7612116886fd"
       url: "https://pub.dev"
     source: hosted
     version: "0.8.13+13"
-=======
-      sha256: f4e5650a81b268af3886bc789216ff6d56bdfa79934f93f1a5a8a303b8f60f77
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.8.13+15"
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
   image_picker_linux:
     dependency: transitive
     description:
@@ -397,17 +372,10 @@ packages:
     dependency: transitive
     description:
       name: jni
-<<<<<<< HEAD
       sha256: "6b9ca0602fef0230e83149afbe3f9f8227e94f2bbe84a1da4f14d699742f402d"
       url: "https://pub.dev"
     source: hosted
     version: "1.1.0"
-=======
-      sha256: "2e91e6087291affd10b31b6c872f3e3ac7dc5d93b51b5ba485d930c8f08bde6c"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.2"
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
   jni_flutter:
     dependency: transitive
     description:
@@ -628,17 +596,10 @@ packages:
     dependency: transitive
     description:
       name: posix
-<<<<<<< HEAD
       sha256: bc1bad54ad2b735816e31f8d4600cfde6c7839975085ddfbca48b6c9f7c4044e
       url: "https://pub.dev"
     source: hosted
     version: "6.5.2"
-=======
-      sha256: "613646d076944f3acc125830af935b48d4b8a57a388691547bbfd25b434f4d63"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.5.4"
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
   postgrest:
     dependency: transitive
     description:
@@ -837,7 +798,6 @@ packages:
     source: hosted
     version: "1.4.0"
   unicode:
-<<<<<<< HEAD
     dependency: transitive
     description:
       name: unicode
@@ -852,22 +812,6 @@ packages:
       sha256: e8cc955c97e06df9879140a1fe301f3d493f01b7c62dec7f46834be31d7e9fda
       url: "https://pub.dev"
     source: hosted
-=======
-    dependency: transitive
-    description:
-      name: unicode
-      sha256: a6f7bcfc8ea1d5ce1f6c0b1c39117a9919f4953edd9fd7a64090a9796c499b57
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.9"
-  url_launcher:
-    dependency: "direct main"
-    description:
-      name: url_launcher
-      sha256: e8cc955c97e06df9879140a1fe301f3d493f01b7c62dec7f46834be31d7e9fda
-      url: "https://pub.dev"
-    source: hosted
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
     version: "6.3.3"
   url_launcher_android:
     dependency: transitive

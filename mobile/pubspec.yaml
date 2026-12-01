@@ -10,14 +10,10 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_map: ^8.3.2
-<<<<<<< HEAD
   http: ^1.6.0
-=======
->>>>>>> c9c05da88f5b65168c929ffdbc2f7afa33942faf
   image_picker: ^1.2.4
   latlong2: ^0.10.1
   supabase_flutter: ^2.17.2
-  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
