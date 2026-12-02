@@ -15,6 +15,7 @@ class _ReviewPageState extends State<ReviewPage> {
   final ReviewAdminController _controller = ReviewAdminController();
   String? _adminFotoProfil;
   String _adminInitials = 'A';
+  String _selectedRatingFilter = 'Semua';
 
   String _formatTanggal(String? tanggal) {
     if (tanggal == null || tanggal.isEmpty) {
@@ -90,6 +91,15 @@ class _ReviewPageState extends State<ReviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ulasanDenganFilterRating = _controller.filteredUlasan.where((item) {
+      if (_selectedRatingFilter == 'Semua') {
+        return true;
+      }
+
+      final rating = (item['rating'] as num?)?.toDouble() ?? 0;
+
+      return rating == double.parse(_selectedRatingFilter);
+    }).toList();
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FB),
       appBar: AppBar(
@@ -153,7 +163,6 @@ class _ReviewPageState extends State<ReviewPage> {
         ),
 
         actions: [
-
           Padding(
             padding: const EdgeInsets.only(right: 16, left: 4),
             child: CircleAvatar(
@@ -242,44 +251,155 @@ class _ReviewPageState extends State<ReviewPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: .02),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+
+                      PopupMenuButton<String>(
+                        tooltip: 'Filter berdasarkan rating',
+                        initialValue: _selectedRatingFilter,
+                        color: Colors.white,
+                        surfaceTintColor: Colors.white,
+                        elevation: 8,
+                        shadowColor: Colors.black.withValues(alpha: 0.10),
+                        offset: const Offset(0, 8),
+                        constraints: const BoxConstraints(
+                          minWidth: 175,
+                          maxWidth: 190,
                         ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.star_rounded,
-                              color: Color(0xFF1D61E7),
-                              size: 18,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Rating',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF4A5568),
-                                fontFamily: 'Poppins',
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(
+                            color: Color(0xFFE8EDF5),
+                            width: 1,
+                          ),
+                        ),
+                        menuPadding: const EdgeInsets.symmetric(vertical: 7),
+
+                        onSelected: (value) {
+                          setState(() {
+                            _selectedRatingFilter = value;
+                          });
+                        },
+
+                        itemBuilder: (context) {
+                          final pilihanRating = [
+                            {'value': 'Semua', 'label': 'Semua Rating'},
+                            {'value': '5', 'label': '5 Bintang'},
+                            {'value': '4', 'label': '4 Bintang'},
+                            {'value': '3', 'label': '3 Bintang'},
+                            {'value': '2', 'label': '2 Bintang'},
+                            {'value': '1', 'label': '1 Bintang'},
+                          ];
+
+                          return pilihanRating.map((item) {
+                            final value = item['value']!;
+                            final label = item['label']!;
+                            final selected = _selectedRatingFilter == value;
+
+                            return PopupMenuItem<String>(
+                              value: value,
+                              height: 46,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
                               ),
+
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? const Color(0xFFEBF3FE)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        label,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: selected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                          color: selected
+                                              ? const Color(0xFF1D61E7)
+                                              : const Color(0xFF4A5568),
+                                          fontFamily: 'Poppins',
+                                        ),
+                                      ),
+                                    ),
+
+                                    if (value != 'Semua')
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        color: Color(0xFF1D61E7),
+                                        size: 18,
+                                      ),
+
+                                    if (selected) ...[
+                                      const SizedBox(width: 5),
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: Color(0xFF1D61E7),
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList();
+                        },
+
+                        // Tombol utama
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: const Color(0xFFE6EAF0),
+                              width: 1,
                             ),
-                            SizedBox(width: 2),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: Color(0xFF718096),
-                              size: 18,
-                            ),
-                          ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFF1D61E7),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _selectedRatingFilter == 'Semua'
+                                    ? 'Rating'
+                                    : '$_selectedRatingFilter Bintang',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF374151),
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Color(0xFF718096),
+                                size: 18,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -349,7 +469,7 @@ class _ReviewPageState extends State<ReviewPage> {
                         ],
                       ),
                     )
-                  else if (_controller.filteredUlasan.isEmpty)
+                  else if (ulasanDenganFilterRating.isEmpty)
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(30),
@@ -357,7 +477,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       ),
                     )
                   else
-                    ..._controller.filteredUlasan.map((item) {
+                    ...ulasanDenganFilterRating.map((item) {
                       final user = item['user'] as Map<String, dynamic>?;
                       final destinasi =
                           item['destinasi'] as Map<String, dynamic>?;
