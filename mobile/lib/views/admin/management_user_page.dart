@@ -30,13 +30,15 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
 
   bool isLoading = true;
   String? loadError;
-
+  RealtimeChannel? _userRealtimeChannel;
   // Memuat data ketika halaman pertama kali dibuka.
   @override
   void initState() {
     super.initState();
+
     _loadUsers();
     _loadAdminProfile();
+    _listenPerubahanUser();
   }
 
   Future<void> _loadAdminProfile() async {
@@ -70,6 +72,28 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
     } catch (e) {
       debugPrint('Gagal memuat profil Admin: $e');
     }
+  }
+
+  void _listenPerubahanUser() {
+    final supabase = Supabase.instance.client;
+
+    _userRealtimeChannel = supabase
+        .channel('management-user-realtime')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'user',
+          callback: (payload) {
+            if (!mounted) return;
+
+            // Ambil kembali daftar pengguna terbaru.
+            _loadUsers();
+
+            // Perbarui avatar dan inisial Admin.
+            _loadAdminProfile();
+          },
+        )
+        .subscribe();
   }
 
   // Menghitung total seluruh pengguna.
@@ -221,8 +245,13 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
   // Membersihkan controller ketika halaman ditutup.
   @override
   void dispose() {
-    searchController.dispose();
+    final channel = _userRealtimeChannel;
 
+    if (channel != null) {
+      Supabase.instance.client.removeChannel(channel);
+    }
+
+    searchController.dispose();
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
@@ -268,295 +297,303 @@ class _ManagementUserPageState extends State<ManagementUserPage> {
       ),
 
       // Konten halaman yang dapat digulir.
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-        children: [
-          // Judul dan tombol tambah pengguna.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Manajemen Pengguna',
-                      style: TextStyle(
-                        fontSize: 19,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                        color: Color(0xFF172A43),
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Kelola akses, peran, dan status akun...',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.35,
-                        color: Color(0xFF687487),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Tombol untuk membuka popup tambah pengguna.
-              SizedBox(
-                height: 40,
-                child: ElevatedButton.icon(
-                  onPressed: addUser,
-                  icon: const Icon(Icons.person_add_alt_1, size: 16),
-                  label: const Text(
-                    '+ Tambah',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF294DB7),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 18),
-
-          // Kartu statistik jumlah pengguna.
-          SizedBox(
-            height: 82,
-            child: Row(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await Future.wait([_loadUsers(), _loadAdminProfile()]);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+          children: [
+            // Judul dan tombol tambah pengguna.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: statCard(
-                    'Total User',
-                    totalUserCount.toString(),
-                    'Semua pengguna',
-                    Icons.groups,
-                    const Color(0xFFE0E9FF),
-                    const Color(0xFF2858B6),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Manajemen Pengguna',
+                        style: TextStyle(
+                          fontSize: 19,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: Color(0xFF172A43),
+                        ),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'Kelola akses, peran, dan status akun...',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: Color(0xFF687487),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: statCard(
-                    'Aktif',
-                    activeUserCount.toString(),
-                    '${activePercentage.toStringAsFixed(1)}%',
-                    Icons.verified_user_outlined,
-                    const Color(0xFFDDF5E9),
-                    const Color(0xFF167956),
+
+                // Tombol untuk membuka popup tambah pengguna.
+                SizedBox(
+                  height: 40,
+                  child: ElevatedButton.icon(
+                    onPressed: addUser,
+                    icon: const Icon(Icons.person_add_alt_1, size: 16),
+                    label: const Text(
+                      '+ Tambah',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF294DB7),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
 
-          const SizedBox(height: 18),
+            const SizedBox(height: 18),
 
-          // Kolom pencarian pengguna.
-          Container(
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: const Color(0xFFEDF0F5)),
-            ),
-            child: TextField(
-              controller: searchController,
-              onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
-                hintText: 'Cari nama atau email...',
-                hintStyle: TextStyle(fontSize: 12, color: Color(0xFFA0A7B4)),
-                prefixIcon: Icon(
-                  Icons.search,
-                  size: 20,
-                  color: Color(0xFF7A8495),
-                ),
-                prefixIconConstraints: BoxConstraints(minWidth: 42),
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
-                border: InputBorder.none,
+            // Kartu statistik jumlah pengguna.
+            SizedBox(
+              height: 82,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: statCard(
+                      'Total User',
+                      totalUserCount.toString(),
+                      'Semua pengguna',
+                      Icons.groups,
+                      const Color(0xFFE0E9FF),
+                      const Color(0xFF2858B6),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: statCard(
+                      'Aktif',
+                      activeUserCount.toString(),
+                      '${activePercentage.toStringAsFixed(1)}%',
+                      Icons.verified_user_outlined,
+                      const Color(0xFFDDF5E9),
+                      const Color(0xFF167956),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
 
-          const SizedBox(height: 10),
+            const SizedBox(height: 18),
 
-          // Filter cepat pengguna.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: ['Semua', 'Aktif', 'Nonaktif'].map((label) {
-                final selected = selectedFilter == label;
+            // Kolom pencarian pengguna.
+            Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: const Color(0xFFEDF0F5)),
+              ),
+              child: TextField(
+                controller: searchController,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(fontSize: 12),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama atau email...',
+                  hintStyle: TextStyle(fontSize: 12, color: Color(0xFFA0A7B4)),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    size: 20,
+                    color: Color(0xFF7A8495),
+                  ),
+                  prefixIconConstraints: BoxConstraints(minWidth: 42),
+                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
 
-                return Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedFilter = label;
-                      });
-                    },
-                    child: Container(
-                      height: 33,
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFF075BC9)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
+            const SizedBox(height: 10),
+
+            // Filter cepat pengguna.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: ['Semua', 'Aktif', 'Nonaktif'].map((label) {
+                  final selected = selectedFilter == label;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          selectedFilter = label;
+                        });
+                      },
+                      child: Container(
+                        height: 33,
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
                           color: selected
                               ? const Color(0xFF075BC9)
-                              : const Color(0xFFEDF0F5),
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFF075BC9)
+                                : const Color(0xFFEDF0F5),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : const Color(0xFF586276),
+                              ),
+                            ),
+                            if (selected) ...[
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.circle,
+                                size: 4,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? Colors.white
-                                  : const Color(0xFF586276),
-                            ),
-                          ),
-                          if (selected) ...[
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.circle,
-                              size: 4,
-                              color: Colors.white,
-                            ),
-                          ],
-                        ],
-                      ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
 
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
 
-          // Judul daftar pengguna.
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Daftar Pengguna',
-                  style: TextStyle(
-                    color: Color(0xFF1E3048),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+            // Judul daftar pengguna.
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Daftar Pengguna',
+                    style: TextStyle(
+                      color: Color(0xFF1E3048),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                '${filteredUsers.length} pengguna',
-                style: const TextStyle(color: Color(0xFF8993A3), fontSize: 10),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // Tampilan loading, error, kosong, atau daftar pengguna.
-          if (isLoading)
-            const Padding(
-              padding: EdgeInsets.all(30),
-              child: Center(
-                child: CircularProgressIndicator(color: Color(0xFF294DB7)),
-              ),
-            )
-          else if (loadError != null)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.cloud_off_outlined,
-                    size: 40,
+                Text(
+                  '${filteredUsers.length} pengguna',
+                  style: const TextStyle(
                     color: Color(0xFF8993A3),
+                    fontSize: 10,
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Gagal Memuat Pengguna',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    loadError!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF748094),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            // Tampilan loading, error, kosong, atau daftar pengguna.
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.all(30),
+                child: Center(
+                  child: CircularProgressIndicator(color: Color(0xFF294DB7)),
+                ),
+              )
+            else if (loadError != null)
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_outlined,
+                      size: 40,
+                      color: Color(0xFF8993A3),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: _loadUsers,
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('Coba Lagi'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF294DB7),
-                      foregroundColor: Colors.white,
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Gagal Memuat Pengguna',
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
-                  ),
-                ],
-              ),
-            )
-          else if (filteredUsers.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Column(
-                children: [
-                  Icon(
-                    Icons.person_search_outlined,
-                    size: 42,
-                    color: Color(0xFF9AA4B5),
-                  ),
-                  SizedBox(height: 9),
-                  Text(
-                    'Pengguna tidak ditemukan.',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Coba kata pencarian atau filter lainnya.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF8993A3), fontSize: 11),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...filteredUsers.map(userCard),
-        ],
+                    const SizedBox(height: 6),
+                    Text(
+                      loadError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF748094),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _loadUsers,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Coba Lagi'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF294DB7),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (filteredUsers.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(
+                      Icons.person_search_outlined,
+                      size: 42,
+                      color: Color(0xFF9AA4B5),
+                    ),
+                    SizedBox(height: 9),
+                    Text(
+                      'Pengguna tidak ditemukan.',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 5),
+                    Text(
+                      'Coba kata pencarian atau filter lainnya.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFF8993A3), fontSize: 11),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...filteredUsers.map(userCard),
+          ],
+        ),
       ),
     );
   }

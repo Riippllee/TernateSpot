@@ -3,7 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../controllers/profile_controller.dart';
 import '../ulasan/ulasan_saya_page.dart';
-import '../../admin/profile/keamanan_password.dart';
+import '../../admin/profile/profile_admin_page.dart';
 import 'keamanan_password_user_page.dart';
 
 class ProfileUserPage extends StatefulWidget {
@@ -196,7 +196,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   // ==========================================
 
   Future<void> pilihFotoProfil() async {
+    if (_isProcessing) return;
+
     try {
+      setState(() {
+        _isProcessing = true;
+      });
+
       final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 85,
@@ -204,9 +210,19 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
       if (image == null || !mounted) return;
 
-      setState(() {
-        _isProcessing = true;
-      });
+      final ekstensi = image.name.split('.').last.toLowerCase();
+
+      if (!['jpg', 'jpeg', 'png'].contains(ekstensi)) {
+        pesan('Foto harus berformat JPG atau PNG.');
+        return;
+      }
+
+      final ukuran = await image.length();
+
+      if (ukuran > 5 * 1024 * 1024) {
+        pesan('Ukuran foto maksimal 5 MB.');
+        return;
+      }
 
       final berhasil = await _controller.uploadProfilePicture(image);
 
@@ -222,6 +238,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         pesan('Gagal memperbarui foto profil.');
       }
     } catch (e) {
+      debugPrint('ERROR GANTI FOTO USER: $e');
+
       if (!mounted) return;
 
       pesan('Terjadi kesalahan saat mengganti foto profil.');
@@ -240,7 +258,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
   Future<void> editProfil() async {
     final namaController = TextEditingController(text: nama);
-    final emailController = TextEditingController(text: email);
 
     final namaBaru = await showDialog<String>(
       context: context,
@@ -305,7 +322,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Perbarui informasi akun kamu',
+                              'Perbarui nama tampilan akun kamu',
                               style: TextStyle(
                                 color: Colors.white70,
                                 fontSize: 11,
@@ -384,45 +401,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                         color: warnaBiru,
                         width: 1.5,
                       ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 17),
-
-                // EMAIL
-                const Text(
-                  'Alamat Email',
-                  style: TextStyle(
-                    color: warnaTeks,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                TextField(
-                  controller: emailController,
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(
-                      Icons.email_outlined,
-                      color: warnaBiru,
-                    ),
-                    filled: true,
-                    fillColor: warnaLatar,
-                    helperText: 'Email tidak dapat diubah di menu ini.',
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 16,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: const BorderSide(color: Color(0xFFE7ECF4)),
                     ),
                   ),
                 ),
@@ -512,7 +490,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
 
     namaController.dispose();
-    emailController.dispose();
 
     // =================================
     // LOGIKA SUPABASE (TETAP DIPAKAI)
@@ -623,9 +600,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       case 'pengaturan':
         await Navigator.push<void>(
           context,
-          MaterialPageRoute<void>(
-            builder: (_) => KeamananPassworUserPage(),
-          ),
+          MaterialPageRoute<void>(builder: (_) => KeamananPassworUserPage()),
         );
 
         if (mounted) {
@@ -634,41 +609,139 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         break;
 
       case 'tentang':
-        await bukaTentang();
+        _tampilkanTentang(context);
         break;
     }
   }
 
-  // ==========================================
-  // TENTANG APLIKASI
-  // ==========================================
-
-  Future<void> bukaTentang() async {
-    if (!mounted) return;
-
-    await showDialog<void>(
+  void _tampilkanTentang(BuildContext context) {
+    showModalBottomSheet(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Tentang TernateSpot'),
-          content: const Text(
-            'TernateSpot merupakan aplikasi informasi wisata '
-            'yang membantu pengguna menemukan destinasi menarik '
-            'di Kota Ternate.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Tutup'),
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDBEAFE),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.explore_rounded,
+                size: 34,
+                color: warnaBiruUtama,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'TernateSpot',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: warnaTeksUtama,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Versi 1.0.0 • Build 2026.11',
+              style: TextStyle(fontSize: 12, color: warnaTeksAbu),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Sistem informasi pariwisata Kota Ternate untuk mempermudah pengelolaan destinasi wisata dan moderasi ulasan pengunjung.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF475569),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Pengembang',
+                        style: TextStyle(fontSize: 12.5, color: warnaTeksAbu),
+                      ),
+                      Text(
+                        'Tim TernateSpot',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Divider(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Institusi',
+                        style: TextStyle(fontSize: 12.5, color: warnaTeksAbu),
+                      ),
+                      Text(
+                        'Universitas Khairun',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: warnaBiruUtama,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Tutup',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
-
   // ==========================================
   // LOGOUT
   // ==========================================
@@ -912,11 +985,19 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                       color: Colors.white,
                       border: Border.all(color: warnaBiru, width: 2),
                     ),
-                    child: const Icon(
-                      Icons.camera_alt,
-                      color: warnaBiru,
-                      size: 17,
-                    ),
+                    child: _isProcessing
+                        ? const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: warnaBiru,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.camera_alt,
+                            color: warnaBiru,
+                            size: 17,
+                          ),
                   ),
                 ),
               ],
