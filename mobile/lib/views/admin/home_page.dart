@@ -182,11 +182,15 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1D61E7),
         elevation: 0.5,
+        toolbarHeight: 64,
         titleSpacing: 16,
+        centerTitle: false,
+
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Logo TernateSpot
             CustomPaint(
               size: const Size(32, 24),
               painter: _TernateSpotLogoPainter(),
@@ -198,19 +202,24 @@ class _HomePageState extends State<HomePage> {
               children: [
                 RichText(
                   text: const TextSpan(
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Poppins',
-                    ),
                     children: [
                       TextSpan(
                         text: 'ternate',
-                        style: TextStyle(color: Color(0xFF1D61E7)),
+                        style: TextStyle(
+                          color: Color(0xFF1D61E7),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
                       TextSpan(
                         text: 'Spot',
-                        style: TextStyle(color: Color(0xFF1D61E7)),
+                        style: TextStyle(
+                          color: Color(0xFF1D61E7),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
                     ],
                   ),
@@ -229,26 +238,8 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+
         actions: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-
-              Positioned(
-                top: 14,
-                right: 14,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF1D61E7),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
           Padding(
             padding: const EdgeInsets.only(right: 16, left: 4),
             child: CircleAvatar(
@@ -426,7 +417,6 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ],
                   ),
-                 
                 ],
               ),
 
