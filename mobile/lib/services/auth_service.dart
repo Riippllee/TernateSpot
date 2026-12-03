@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -42,10 +41,7 @@ class AuthService {
   // LOGIN EMAIL & PASSWORD
   // ========================================
 
-  Future<AuthResponse> login(
-    String email,
-    String password,
-  ) async {
+  Future<AuthResponse> login(String email, String password) async {
     final response = await _supabase.auth.signInWithPassword(
       email: email.trim().toLowerCase(),
       password: password,
@@ -62,12 +58,17 @@ class AuthService {
 
   Future<void> signInWithGoogle() async {
     try {
+      final redirectUrl = kIsWeb
+          ? Uri.base.origin
+          : 'com.example.ternatespot://login-callback';
+
       await _supabase.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: kIsWeb ? Uri.base.origin : null,
+        redirectTo: redirectUrl,
       );
 
       debugPrint('Proses Google OAuth dimulai');
+      debugPrint('Redirect URL: $redirectUrl');
     } catch (e) {
       debugPrint('Error Google Login: $e');
       rethrow;
@@ -89,9 +90,7 @@ class AuthService {
     final response = await _supabase.auth.signUp(
       email: cleanEmail,
       password: password,
-      data: {
-        'nama': cleanNama,
-      },
+      data: {'nama': cleanNama},
     );
 
     // Membuat profil awal pengguna.
