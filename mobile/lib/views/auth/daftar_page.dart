@@ -4,7 +4,9 @@ import 'package:ternatespot/controllers/auth_controller.dart';
 import 'package:ternatespot/views/auth/login_page.dart';
 
 class DaftarPage extends StatefulWidget {
-  const DaftarPage({super.key});
+  const DaftarPage({super.key, required this.onGuest});
+
+  final VoidCallback onGuest;
 
   @override
   State<DaftarPage> createState() => _DaftarPageState();
@@ -23,6 +25,7 @@ class _DaftarPageState extends State<DaftarPage> {
   bool konfirmasiVisible = false;
   bool setuju = false;
   bool loading = false;
+  bool googleLoading = false;
 
   @override
   void dispose() {
@@ -91,44 +94,78 @@ class _DaftarPageState extends State<DaftarPage> {
     );
   }
 
+  Future<void> _daftarDenganGoogle() async {
+    if (loading || googleLoading) return;
+
+    if (!setuju) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan setujui Syarat & Ketentuan terlebih dahulu.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => googleLoading = true);
+
+    try {
+      await authController.loginWithGoogle();
+
+      // Navigasi ditangani oleh AuthWrapper.
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Pendaftaran Google gagal: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => googleLoading = false);
+      }
+    }
+  }
+
   // ==========================================
   // TOMBOL GOOGLE
   // Sama dengan tombol pada halaman Login
   // ==========================================
-
   Widget _buildGoogleButton() {
     return OutlinedButton(
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pendaftaran dengan Google belum diaktifkan.'),
-          ),
-        );
-      },
+      onPressed: (loading || googleLoading) ? null : _daftarDenganGoogle,
       style: OutlinedButton.styleFrom(
         backgroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 12),
         side: BorderSide(color: Colors.grey.shade300),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset('Asset/Image/Google.jpeg', height: 18, width: 18),
-          const SizedBox(width: 8),
-          const Text(
-            'Google',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
+      child: googleLoading
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset('Asset/Image/Google.jpeg', height: 18, width: 18),
+                const SizedBox(width: 8),
+                const Text(
+                  'Google',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
-
   // ==========================================
   // PROSES DAFTAR AKUN
   // ==========================================
@@ -170,10 +207,10 @@ class _DaftarPageState extends State<DaftarPage> {
         );
       }
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-      );
+      if (response.session == null &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
     } on AuthException catch (e) {
       if (!mounted) return;
 
@@ -289,12 +326,7 @@ class _DaftarPageState extends State<DaftarPage> {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const LoginPage(),
-                                ),
-                              );
+                              Navigator.pop(context);
                             },
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -568,14 +600,14 @@ class _DaftarPageState extends State<DaftarPage> {
 
                   const SizedBox(height: 18),
 
-                  // ==================================
+                  // ================================== 
                   // TOMBOL DAFTAR SEKARANG
                   // ==================================
                   SizedBox(
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: loading ? null : daftarAkun,
+                      onPressed: (loading || googleLoading) ? null : daftarAkun,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1769E0),
                         disabledBackgroundColor: Colors.grey.shade400,
@@ -671,7 +703,9 @@ class _DaftarPageState extends State<DaftarPage> {
                   // JELAJAH SEBAGAI TAMU
                   // ==================================
                   TextButton.icon(
-                    onPressed: () {},
+                    onPressed: (loading || googleLoading)
+                        ? null
+                        : widget.onGuest,
                     icon: const Icon(
                       Icons.account_circle_outlined,
                       size: 17,

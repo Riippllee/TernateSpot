@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
+import 'package:url_launcher/url_launcher.dart';
 import '../models/user_model.dart';
 
 // ==========================================
@@ -56,24 +56,28 @@ class AuthService {
   // LOGIN GOOGLE OAUTH
   // ========================================
 
-  Future<void> signInWithGoogle() async {
-    try {
-      final redirectUrl = kIsWeb
-          ? Uri.base.origin
-          : 'com.example.ternatespot://login-callback';
+Future<void> signInWithGoogle() async {
+  try {
+    final redirectUrl = kIsWeb
+        ? Uri.base.origin
+        : 'com.example.ternatespot://login-callback';
 
-      await _supabase.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: redirectUrl,
-      );
+    final launched = await _supabase.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectUrl,
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
+    );
 
-      debugPrint('Proses Google OAuth dimulai');
-      debugPrint('Redirect URL: $redirectUrl');
-    } catch (e) {
-      debugPrint('Error Google Login: $e');
-      rethrow;
+    if (!launched) {
+      throw Exception('Browser Google tidak dapat dibuka.');
     }
+  } catch (e) {
+    debugPrint('Error Google Login: $e');
+    rethrow;
   }
+}
 
   // ========================================
   // REGISTER / SIGN UP

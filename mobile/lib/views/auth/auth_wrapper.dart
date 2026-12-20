@@ -31,6 +31,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   bool _isLoading = false;
   bool _isPasswordRecovery = false;
+  bool _isGuest = false;
 
   String? _errorMessage;
 
@@ -78,12 +79,33 @@ class _AuthWrapperState extends State<AuthWrapper> {
     if (!mounted) return;
 
     setState(() {
-      _destination = const LoginPage();
+      _isGuest = false;
+      _resolutionId++;
+      _destination = LoginPage(onGuest: _openGuest);
       _isLoading = false;
       _errorMessage = null;
     });
   }
 
+  void _openGuest() {
+    if (!mounted || _supabase.auth.currentSession != null) {
+      return;
+    }
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    setState(() {
+      _resolutionId++;
+      _isGuest = true;
+      _isLoading = false;
+      _errorMessage = null;
+
+      _destination = BerandaPage(
+        key: const ValueKey('guest'),
+        onLoginRequested: _openLogin,
+      );
+    });
+  }
   // ========================================
   // INITIALIZE AUTH
   // ========================================
@@ -101,19 +123,17 @@ class _AuthWrapperState extends State<AuthWrapper> {
   void _handleAuthState(AuthState state) {
     if (!mounted) return;
 
-    debugPrint('AUTH EVENT: ${state.event}');
-    debugPrint('SESSION ADA: ${state.session != null}');
-
-    // Initial session ditangani melalui initState.
     if (state.event == AuthChangeEvent.initialSession) {
       return;
     }
 
-    // Jika pengguna membuka link reset password.
     if (state.event == AuthChangeEvent.passwordRecovery) {
       _resolutionId++;
 
+      Navigator.of(context).popUntil((route) => route.isFirst);
+
       setState(() {
+        _isGuest = false;
         _isPasswordRecovery = true;
         _isLoading = false;
         _errorMessage = null;
@@ -122,13 +142,17 @@ class _AuthWrapperState extends State<AuthWrapper> {
       return;
     }
 
-    // Jika pengguna melakukan logout.
     if (state.event == AuthChangeEvent.signedOut) {
       _resolutionId++;
 
+      Navigator.of(context).popUntil((route) => route.isFirst);
+
       setState(() {
+        _isGuest = false;
         _isPasswordRecovery = false;
-        _destination = const LoginPage();
+
+        _destination = LoginPage(onGuest: _openGuest);
+
         _isLoading = false;
         _errorMessage = null;
       });
@@ -136,12 +160,15 @@ class _AuthWrapperState extends State<AuthWrapper> {
       return;
     }
 
-    // Mempertahankan halaman reset password.
     if (_isPasswordRecovery) return;
 
-    // Jika pengguna berhasil login.
     if (state.session != null) {
+      if (_isGuest || _destination is LoginPage || _destination is SplashPage) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+
       setState(() {
+        _isGuest = false;
         _isLoading = true;
         _errorMessage = null;
       });

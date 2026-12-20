@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ternatespot/views/admin/profile/keamanan_password.dart';
 import 'package:ternatespot/views/admin/profile/riwayat.dart';
-import 'package:ternatespot/views/auth/login_page.dart';
 import 'package:ternatespot/services/destinasi_service.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -602,13 +601,6 @@ class _ProfileAdminPageState extends State<ProfileAdminPage> {
             onPressed: () async {
               Navigator.pop(context);
               await Supabase.instance.client.auth.signOut();
-
-              if (!mounted) return;
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (context) => const LoginPage()),
-                (route) => false,
-              );
             },
             child: const Text('Keluar'),
           ),

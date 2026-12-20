@@ -7,7 +7,9 @@ import 'package:ternatespot/views/auth/forgot_password_page.dart';
 import '../../controllers/auth_controller.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, required this.onGuest});
+
+  final VoidCallback onGuest;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -132,14 +134,15 @@ class _LoginPageState extends State<LoginPage> {
   // NAVIGASI DAFTAR
   // ==========================================
 
-  void _goToRegister({bool replace = false}) {
-    final route = MaterialPageRoute<void>(builder: (_) => const DaftarPage());
+  void _goToRegister() {
+    if (_isLoginLoading || _isGoogleLoading) return;
 
-    if (replace) {
-      Navigator.pushReplacement(context, route);
-    } else {
-      Navigator.push(context, route);
-    }
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => DaftarPage(onGuest: widget.onGuest),
+      ),
+    );
   }
 
   // ==========================================
@@ -255,7 +258,7 @@ class _LoginPageState extends State<LoginPage> {
           Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () => _goToRegister(replace: true),
+              onTap: _goToRegister,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: const Text(
@@ -580,31 +583,22 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _buildGuestBadge() {
     return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(20),
+      child: TextButton.icon(
+        onPressed: (_isLoginLoading || _isGoogleLoading)
+            ? null
+            : widget.onGuest,
+        style: TextButton.styleFrom(
+          backgroundColor: Colors.grey.shade100,
+          foregroundColor: const Color(0xFF0066FF),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.explore_outlined, size: 16, color: Colors.grey),
-            SizedBox(width: 6),
-            Text(
-              'Jelajah sebagai Tamu',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
+        icon: const Icon(Icons.explore_outlined, size: 16),
+        label: const Text('Jelajah sebagai Tamu'),
       ),
     );
   }
-
   // ==========================================
   // BUILD
   // ==========================================

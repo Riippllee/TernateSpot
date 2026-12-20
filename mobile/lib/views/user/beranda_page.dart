@@ -12,7 +12,9 @@ import 'profil/profile_user_page.dart';
 // =====================================================
 
 class BerandaPage extends StatefulWidget {
-  const BerandaPage({super.key});
+  const BerandaPage({super.key, this.onLoginRequested});
+
+  final VoidCallback? onLoginRequested;
 
   @override
   State<BerandaPage> createState() => _BerandaPageState();
@@ -66,7 +68,10 @@ class _BerandaPageState extends State<BerandaPage> {
 
     _destinasiController.addListener(_refreshPage);
 
-    _loadFotoProfil();
+    if (_supabase.auth.currentUser != null) {
+      _loadFotoProfil();
+    }
+
     _loadFavorites();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -469,6 +474,11 @@ class _BerandaPageState extends State<BerandaPage> {
   // =====================================================
 
   Future<void> openProfile() async {
+    if (_supabase.auth.currentUser == null) {
+      widget.onLoginRequested?.call();
+      return;
+    }
+
     final hasil = await Navigator.push<int>(
       context,
       MaterialPageRoute<int>(builder: (context) => const ProfileUserPage()),
@@ -476,7 +486,6 @@ class _BerandaPageState extends State<BerandaPage> {
 
     if (!mounted) return;
 
-    // Perbarui avatar dan favorit setelah kembali dari Profil.
     await _loadFotoProfil();
     await _loadFavorites();
 
@@ -488,7 +497,6 @@ class _BerandaPageState extends State<BerandaPage> {
       selectedBottomIndex = hasil;
     });
   }
-
   // =====================================================
   // MAIN BUILD
   // =====================================================

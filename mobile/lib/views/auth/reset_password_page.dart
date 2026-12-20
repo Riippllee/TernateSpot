@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'login_page.dart';
-
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
 
@@ -58,13 +56,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       _showMessage('Password berhasil diperbarui!', Colors.green);
 
       await supabase.auth.signOut();
-
-      if (!mounted) return;
-
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-        (route) => false,
-      );
     } on AuthException catch (e) {
       if (!mounted) return;
       _showMessage(e.message, Colors.red);
